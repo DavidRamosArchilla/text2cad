@@ -1,0 +1,112 @@
+{
+ "run_id": "20261123-120907-cadprompt-deepseek-v4.1-flash",
+ "created": "2026-11-23T12:09:07",
+ "benchmark": "cadprompt",
+ "bench_sha1": "0b1f45306edc",
+ "model": {
+  "name": "deepseek-v4.1-flash",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "backend": "openai",
+  "prompt_style": "protocol",
+  "chat_template_kwargs": {},
+  "sampling": {
+   "temperature": 0.0,
+   "max_tokens": 2048
+  },
+  "stage": "base",
+  "base_model": null,
+  "train_run": null,
+  "step": null,
+  "engine": {},
+  "api": {
+   "base_url": "http://localhost:8000/v1",
+   "concurrency": 128,
+   "timeout": 1800,
+   "params": {
+    "temperature": 0.0,
+    "max_tokens": 2048,
+    "extra_body": {
+     "chat_template_kwargs": {
+      "enable_thinking": false
+     }
+    }
+   }
+  }
+ },
+ "metrics": {
+  "overall": {
+   "n": 400,
+   "harness_errors": 0,
+   "ir": 0.10250000000000004,
+   "ir_first": 0.10250000000000004,
+   "iou": 0.3796781355209165,
+   "iou_all": 0.34076112663002256,
+   "iou_median": 0.25864416307675797,
+   "cd": 175.3773796621804,
+   "cd_median": 137.2015787275871,
+   "dim_err_median": 2.682500113977904
+  },
+  "groups": {
+   "abstract": {
+    "n": 200,
+    "harness_errors": 0,
+    "ir": 0.07999999999999996,
+    "ir_first": 0.07999999999999996,
+    "iou": 0.2002455100607758,
+    "iou_all": 0.18422586925591372,
+    "iou_median": 0.1473462538034112,
+    "cd": 225.95361204715928,
+    "cd_median": 197.94057146918286,
+    "dim_err_median": 4.1449231174997285
+   },
+   "measured": {
+    "n": 200,
+    "harness_errors": 0,
+    "ir": 0.125,
+    "ir_first": 0.125,
+    "iou": 0.5683387245761502,
+    "iou_all": 0.49729638400413145,
+    "iou_median": 0.6214079184506097,
+    "cd": 122.20008389740258,
+    "cd_median": 45.935381817951665,
+    "dim_err_median": 0.001483330062880885
+   }
+  }
+ },
+ "errors": {
+  "first_attempt": {
+   "ok": 359,
+   "runtime_error": 39,
+   "degenerate": 1,
+   "no_result": 1
+  },
+  "final": {
+   "ok": 359,
+   "runtime_error": 39,
+   "degenerate": 1,
+   "no_result": 1
+  }
+ },
+ "protocol": {
+  "prompt_style": "protocol",
+  "retries": 0,
+  "system_prompt_sha1": "07bf77d967",
+  "res": 256,
+  "n_points": 30000,
+  "timeout": 60.0
+ },
+ "timing": {
+  "generate_s": 50.1,
+  "verify_s": 7.3,
+  "total_s": 57.4
+ },
+ "tags": [],
+ "note": "",
+ "partial": false,
+ "host": "as02r5b29",
+ "git": {
+  "commit": "e4bf3c5",
+  "dirty": true
+ },
+ "t2c_version": "0.1.0"
+}

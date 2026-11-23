@@ -11,7 +11,9 @@ set -euo pipefail
 UV_VERSION="0.13.8"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
-export PATH="$HOME/.local/bin:$PATH"
+# The cluster profile first: it may move uv's cache (e.g. off a small $HOME quota).
+# shellcheck disable=SC1091
+source scripts/env.sh
 
 if ! command -v uv >/dev/null 2>&1 || [ "$(uv --version | awk '{print $2}')" != "$UV_VERSION" ]; then
     echo "[bootstrap] installing uv $UV_VERSION into ~/.local/bin"
@@ -24,6 +26,6 @@ echo "[bootstrap] creating .venv from uv.lock (${extras[*]})"
 uv sync --frozen "${extras[@]}"
 
 # shellcheck disable=SC1091
-source scripts/env.sh
+source scripts/env.sh   # again, now that .venv exists: puts it on PATH
 echo "[bootstrap] cluster profile: ${T2C_CLUSTER:-none (using defaults; see configs/clusters/TEMPLATE.env.example)}"
 t2c doctor

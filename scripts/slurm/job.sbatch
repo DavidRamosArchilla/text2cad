@@ -2,7 +2,7 @@
 # Generic job body: sets up the environment and runs the command given as arguments.
 # Submit through scripts/submit.sh, which fills in partition / GPUs / CPUs for the cluster.
 #SBATCH --nodes=1
-#SBATCH --ntasks=1
+#SBATCH --ntasks-per-node=1
 set -euo pipefail
 source "${T2C_REPO:?submit with scripts/submit.sh}/scripts/env.sh"
 cd "$T2C_REPO"

@@ -174,6 +174,13 @@ def configure_vllm_env() -> None:
     os.environ.setdefault("DO_NOT_TRACK", "1")
 
 
+def _visible_gpus() -> int:
+    """GPUs this process may use (Slurm sets CUDA_VISIBLE_DEVICES to the job's GPUs)."""
+    import torch
+
+    return max(torch.cuda.device_count(), 1)
+
+
 class VLLMBackend(Backend):
     def __init__(self, spec: ModelSpec):
         configure_vllm_env()
@@ -183,6 +190,8 @@ class VLLMBackend(Backend):
         self.spec = spec
         self.tokenizer = AutoTokenizer.from_pretrained(spec.model)
         engine = {"dtype": "bfloat16", "max_model_len": 8192, "gpu_memory_utilization": 0.85, "seed": 0, **spec.engine}
+        # A model too big for one GPU: ask the job for more GPUs and the weights are split across them.
+        engine.setdefault("tensor_parallel_size", _visible_gpus())
         self.max_model_len = engine["max_model_len"]
         self.llm = LLM(model=spec.model, **engine)
 

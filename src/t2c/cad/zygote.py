@@ -51,7 +51,30 @@ def _isolate_network() -> None:
         NET_ERROR = f"{type(e).__name__}: {e}"
 
 
+def _small_thread_stacks(argv: list[str]) -> None:
+    """Restart this process with an 8 MB stack limit if the inherited one is larger.
+
+    glibc gives every new thread a stack the size of RLIMIT_STACK *as it was when the
+    process started*. Some clusters set it to gigabytes (MareNostrum 5: 2 GB); under the
+    16 GB address-space limit of a CAD job, a library starting a thread pool then fails to
+    create its ~8th thread and OpenCASCADE's pool waits for it forever. Inherited pipe fds
+    survive the exec.
+    """
+    import resource
+
+    limit = 8 << 20
+    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+    if os.environ.get("_T2C_ZYGOTE_REEXEC") or (soft != resource.RLIM_INFINITY and soft <= limit):
+        return
+    if hard != resource.RLIM_INFINITY:
+        limit = min(limit, hard)
+    resource.setrlimit(resource.RLIMIT_STACK, (limit, hard))
+    os.environ["_T2C_ZYGOTE_REEXEC"] = "1"
+    os.execv(sys.executable, [sys.executable, "-m", "t2c.cad.zygote", *argv[1:]])
+
+
 def main(argv: list[str]) -> int:
+    _small_thread_stacks(argv)
     req_fd, res_fd = int(argv[1]), int(argv[2])
     if os.environ.get("T2C_SANDBOX_NET", "1") != "0":
         _isolate_network()
@@ -71,6 +94,17 @@ def main(argv: list[str]) -> int:
     import trimesh  # noqa: F401
 
     from t2c.cad import worker
+
+    # OpenCASCADE runs booleans and meshing on a thread pool sized to the machine (160 threads
+    # on a MareNostrum node), per job. Jobs already run one per core, so each job gets one
+    # thread: no oversubscription, no threads in forked children, timings that do not depend
+    # on the cluster. Must be the first use of the default pool.
+    try:
+        from OCP.OSD import OSD_ThreadPool
+
+        OSD_ThreadPool.DefaultPool_s(1)
+    except Exception:  # noqa: BLE001 - CadQuery missing: the probe below reports it
+        pass
 
     tmp_root = os.environ.get("T2C_TMPDIR") or tempfile.gettempdir()
     info = {"warm": True, "net_isolated": NET_ISOLATED, "net_error": NET_ERROR, "zygote_pid": os.getpid()}

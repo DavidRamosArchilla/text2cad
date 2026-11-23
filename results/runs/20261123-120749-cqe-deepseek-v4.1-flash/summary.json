@@ -1,0 +1,110 @@
+{
+ "run_id": "20261123-120749-cqe-deepseek-v4.1-flash",
+ "created": "2026-11-23T12:07:49",
+ "benchmark": "cqe",
+ "bench_sha1": "309b355ccbfe",
+ "model": {
+  "name": "deepseek-v4.1-flash",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "backend": "openai",
+  "prompt_style": "protocol",
+  "chat_template_kwargs": {},
+  "sampling": {
+   "temperature": 0.0,
+   "max_tokens": 2048
+  },
+  "stage": "base",
+  "base_model": null,
+  "train_run": null,
+  "step": null,
+  "engine": {},
+  "api": {
+   "base_url": "http://localhost:8000/v1",
+   "concurrency": 128,
+   "timeout": 1800,
+   "params": {
+    "temperature": 0.0,
+    "max_tokens": 2048,
+    "extra_body": {
+     "chat_template_kwargs": {
+      "enable_thinking": false
+     }
+    }
+   }
+  }
+ },
+ "metrics": {
+  "overall": {
+   "n": 25,
+   "harness_errors": 0,
+   "ir": 0.31999999999999995,
+   "ir_first": 0.31999999999999995,
+   "iou": 0.8407054747124061,
+   "iou_all": 0.5716797228044361,
+   "iou_median": 0.9564741295841729,
+   "cd": 46.760037838505326,
+   "cd_median": 12.35500519639958,
+   "dim_err_median": 5.4495268230098945e-05,
+   "pass_rate": 0.44,
+   "watertight_rate": 0.68,
+   "single_component_rate": 0.68,
+   "bbox_accurate_rate": 0.64,
+   "volume_passed_rate": 0.48,
+   "chamfer_passed_rate": 0.6,
+   "hausdorff_passed_rate": 0.52
+  },
+  "groups": {
+   "all": {
+    "n": 25,
+    "harness_errors": 0,
+    "ir": 0.31999999999999995,
+    "ir_first": 0.31999999999999995,
+    "iou": 0.8407054747124061,
+    "iou_all": 0.5716797228044361,
+    "iou_median": 0.9564741295841729,
+    "cd": 46.760037838505326,
+    "cd_median": 12.35500519639958,
+    "dim_err_median": 5.4495268230098945e-05,
+    "pass_rate": 0.44,
+    "watertight_rate": 0.68,
+    "single_component_rate": 0.68,
+    "bbox_accurate_rate": 0.64,
+    "volume_passed_rate": 0.48,
+    "chamfer_passed_rate": 0.6,
+    "hausdorff_passed_rate": 0.52
+   }
+  }
+ },
+ "errors": {
+  "first_attempt": {
+   "ok": 17,
+   "runtime_error": 8
+  },
+  "final": {
+   "ok": 17,
+   "runtime_error": 8
+  }
+ },
+ "protocol": {
+  "prompt_style": "protocol",
+  "retries": 0,
+  "system_prompt_sha1": "a93ed9bd8f",
+  "res": 256,
+  "n_points": 30000,
+  "timeout": 60.0
+ },
+ "timing": {
+  "generate_s": 11.9,
+  "verify_s": 3.5,
+  "total_s": 15.4
+ },
+ "tags": [],
+ "note": "",
+ "partial": false,
+ "host": "as02r5b29",
+ "git": {
+  "commit": "e4bf3c5",
+  "dirty": true
+ },
+ "t2c_version": "0.1.0"
+}

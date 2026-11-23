@@ -47,10 +47,15 @@ flowchart LR
   two pipes can never deadlock.
 
 ### `zygote.py` — the forking server (its own process)
+0. If the inherited stack-size limit is above 8 MB, lowers it and restarts itself: glibc
+   sizes every thread's stack from that limit, and with MareNostrum 5's 2 GB a job's 16 GB
+   address-space limit runs out after ~7 threads (OpenCASCADE then deadlocked).
 1. Enters an **empty network namespace** using an unprivileged user namespace (Linux
    `unshare`, called through `ctypes`). Every child inherits it: `socket.connect` fails with
    "Network is unreachable". Skipped with `T2C_SANDBOX_NET=0` or if the kernel forbids it.
-2. Imports cadquery, scipy, trimesh and `t2c.cad.worker` once.
+2. Imports cadquery, scipy, trimesh and `t2c.cad.worker` once, and sets OpenCASCADE's
+   thread pool (used by booleans and meshing) to one thread: parallelism comes from one
+   job per core, like the `OMP_NUM_THREADS=1` it also sets.
 3. Loop: read a job → make a scratch directory → `fork()` → the child runs
    `worker.child_entry`. Watch all children with `selectors`; on the deadline kill the
    child's whole process group (`SIGKILL`) and answer `timeout`; if a child dies from a

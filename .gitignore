@@ -7,7 +7,6 @@ __pycache__/
 # large, reproducible from pinned sources: never commit
 /data/
 outputs/
-clusters/
 
 # results registry: summaries are tracked (they sync between clusters through git),
 # per-sample dumps stay local

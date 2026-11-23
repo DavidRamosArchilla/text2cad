@@ -1,0 +1,31 @@
+# DeepSeek-V4.1-Flash-1017 (Oct 2026), base model, no fine-tuning, open weights.
+# ~760B-parameter mixture of experts, 510 GB of weights (FP8, experts in FP4): too big for
+# one node of 4x64 GB, so it is served by vLLM across 2 nodes with tensor parallel 8 (every
+# GPU holds 1/8 of every layer: 48 GB of weights, 6 GB of KV cache = 775k tokens) and evaluated
+# through vLLM's OpenAI-compatible API (fits in acc_debug's 2 h on MareNostrum 5):
+#   scripts/submit.sh --nodes 2 --gpus 4 --time 02:00:00 --name base-ds41 -- \
+#       scripts/serve_multinode.sh deepseek-ai/DeepSeek-V4.1-Flash-1017 \
+#       --tensor-parallel-size 8 --max-model-len 16384 \
+#       --model-loader-extra-config '{"enable_multithread_load": true, "num_threads": 4}' \
+#       -- t2c eval --model configs/models/deepseek-v4.1-flash.yaml
+# Tested 2026-11-23 on MareNostrum 5: ready after 23 min (18 of them reading the weights from
+# GPFS; the default loader, without the 4 threads per GPU, took 36), then ~1 s per prompt.
+# Not pipeline parallel (4 GPUs per stage): vLLM 0.33 has three bugs with this model there.
+# Stages may only start at layers 2, 8, 14 or 20 (KV cache shared within those groups), a
+# second stage starting at layer 20 fails an assertion (unless --no-swa-bounded-replay), and
+# its KV cache allocation then fails (StopIteration in allocate_kv_cache) with no workaround.
+# --safetensors-load-strategy eager does not work either: it cannot read the F8_E8M0 scales.
+name: deepseek-v4.1-flash
+model: deepseek-ai/DeepSeek-V4.1-Flash-1017   # the name vLLM serves it under
+backend: openai
+stage: base
+prompt_style: protocol
+api:
+  base_url: http://localhost:8000/v1   # the server started by scripts/serve_multinode.sh (no key needed)
+  concurrency: 128                     # requests in flight; vLLM batches them
+  timeout: 1800
+  params:
+    temperature: 0.0
+    max_tokens: 2048
+    extra_body:
+      chat_template_kwargs: {enable_thinking: false}   # direct answer (the model thinks by default)

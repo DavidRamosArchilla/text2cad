@@ -34,3 +34,10 @@ if [ -x "$T2C_REPO/.venv/bin/python" ]; then
     export VIRTUAL_ENV="$T2C_REPO/.venv"
     export PATH="$VIRTUAL_ENV/bin:$PATH"
 fi
+# Kernels compiled at run time (DeepGEMM, FlashInfer, HUMMING's NVRTC) use $CUDA_HOME, else the
+# first nvcc on PATH, which can be anything (MareNostrum 5: CUDA_HOME unset and a CUDA 12.6 conda
+# env first on PATH, too old for DeepGEMM). Fall back to the system toolkit. (The toolkit inside
+# the venv does not work as CUDA_HOME: its libnvrtc cannot find its own builtins library.)
+if [ -z "${CUDA_HOME:-}" ] && [ -x /usr/local/cuda/bin/nvcc ]; then
+    export CUDA_HOME=/usr/local/cuda
+fi

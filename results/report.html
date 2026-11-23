@@ -12,7 +12,7 @@ th{font-weight:600;color:var(--muted);font-size:12.5px;cursor:pointer;user-selec
 tr.ours td{background:var(--ours)}tr.ours td:first-child{font-weight:600}tr.ref td{background:var(--ref);color:var(--muted)}
 tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px}
 </style></head><body><main><h1>Text → CadQuery benchmark report</h1>
-<p class="sub">Generated 2026-11-15 22:43 from 40 recorded runs. Dotted rows are ours; grey rows are published numbers for context.</p>
+<p class="sub">Generated 2026-11-23 12:12 from 50 recorded runs. Dotted rows are ours; grey rows are published numbers for context.</p>
 <h2>Scoreboard</h2>
 <p class="note">Headline metric per benchmark, each at its protocol&#x27;s error-feedback retry budget (t2cb: 3, cqe: 0, cadprompt: 0, deepcad: 0, synth: 0). Parentheses: change versus the same model before fine-tuning. IR = invalid rate; IoU_all counts invalid outputs as 0.</p>
 <div class="scroll"><table><thead><tr><th>Model</th><th>Stage</th><th>Prompt</th><th>t2cb IR ↓</th><th>cqe pass ↑</th><th>cqe IoU_all ↑</th><th>cadprompt IoU_all ↑</th><th>deepcad IoU_all ↑</th><th>synth IoU_all ↑</th></tr></thead><tbody>
@@ -20,18 +20,22 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>grpo</td><td>native</td><td>34.8% (−65.2pp)</td><td>12.0% (+12.0pp)</td><td>0.268</td><td>0.182 (+0.181)</td><td>0.579 (+0.578)</td><td>0.993 (+0.991)</td></tr>
 <tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>sft</td><td>native</td><td>36.4% (−63.6pp)</td><td>20.0% (+20.0pp)</td><td>0.322</td><td>0.172 (+0.171)</td><td>0.565 (+0.564)</td><td>0.990 (+0.989)</td></tr>
 <tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>sft</td><td>native</td><td>24.2% (−66.9pp)</td><td>20.0% (+20.0pp)</td><td>0.366 (+0.301)</td><td>0.206 (+0.112)</td><td>0.610 (+0.585)</td><td>1.000 (+0.942)</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>base</td><td>protocol</td><td>10.9%</td><td>44.0%</td><td>0.572</td><td>0.341</td><td>0.234</td><td>0.873</td></tr>
 <tr class="ours"><td>qwen3-0.6b</td><td>base</td><td>protocol</td><td>100.0%</td><td>0.0%</td><td>–</td><td>0.000</td><td>0.001</td><td>0.001</td></tr>
 <tr class="ours"><td>qwen3-1.7b</td><td>base</td><td>protocol</td><td>91.1%</td><td>0.0%</td><td>0.064</td><td>0.093</td><td>0.025</td><td>0.058</td></tr>
 <tr class="ours"><td>qwen3-4b</td><td>base</td><td>protocol</td><td>74.2%</td><td>4.0%</td><td>0.040</td><td>0.125</td><td>0.111</td><td>0.076</td></tr>
 <tr class="ours"><td>qwen3-8b</td><td>base</td><td>protocol</td><td>61.9%</td><td>12.0%</td><td>0.283</td><td>0.129</td><td>0.106</td><td>0.207</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>base</td><td>protocol</td><td>29.1%</td><td>44.0%</td><td>0.440</td><td>0.259</td><td>0.197</td><td>0.565</td></tr>
 </tbody></table></div>
 <h2>t2cb</h2><p class="sub">Text2CAD-Bench public sample: 151 parts x {geo, seq} prompts, L1-L3 (IR only unless GT is supplied)</p>
 <h3>Leaderboard</h3>
 <p class="note">Rows marked &#x27;published&#x27; — Text2CAD-Bench, arXiv 2605.18430, Table 1 (and the dataset card&#x27;s leaderboard). Published on the full 600-part benchmark with the authors&#x27; prompt (5 in-context examples) and up to 3 error-feedback retries. We can only run the public 151-part prompt sample, and only IR until ground truth is obtained from the authors. Scores date from early 2026.</p>
 <div class="scroll"><table><thead><tr><th>Model</th><th>Stage</th><th>Protocol</th><th>IR ↓</th><th>IR@1 ↓</th><th>n</th><th>Date</th></tr></thead><tbody>
 <tr class="ref"><td>Text2CAD (specialist)</td><td>published</td><td>see note</td><td>7.0%</td><td>–</td><td></td><td></td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>base</td><td>protocol, 3 retr.</td><td>10.9%</td><td>24.8%</td><td>302</td><td>2026-11-23</td></tr>
 <tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>grpo</td><td>native, 3 retr.</td><td>23.5%</td><td>26.5%</td><td>302</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>sft</td><td>native, 3 retr.</td><td>24.2%</td><td>26.5%</td><td>302</td><td>2026-11-15</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>base</td><td>protocol, 3 retr.</td><td>29.1%</td><td>51.7%</td><td>302</td><td>2026-11-21</td></tr>
 <tr class="ref"><td>DeepSeek-V3.2</td><td>published</td><td>see note</td><td>29.7%</td><td>–</td><td></td><td></td></tr>
 <tr class="ref"><td>GPT-5.2</td><td>published</td><td>see note</td><td>30.6%</td><td>–</td><td></td><td></td></tr>
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>grpo</td><td>native, 3 retr.</td><td>34.8%</td><td>34.8%</td><td>302</td><td>2026-11-15</td></tr>
@@ -52,25 +56,29 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 3 retr.</td><td>16.7%</td><td>38.3%</td><td>31.1%</td><td>32.8%</td><td>46.7%</td><td>63.3%</td></tr>
 <tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 3 retr.</td><td>28.3%</td><td>25.0%</td><td>26.2%</td><td>41.0%</td><td>56.7%</td><td>66.7%</td></tr>
 <tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 3 retr.</td><td>11.7%</td><td>18.3%</td><td>21.3%</td><td>23.0%</td><td>43.3%</td><td>50.0%</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>protocol, 3 retr.</td><td>0.0%</td><td>8.3%</td><td>4.9%</td><td>13.1%</td><td>20.0%</td><td>36.7%</td></tr>
 <tr class="ours"><td>qwen3-0.6b</td><td>protocol, 3 retr.</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td></tr>
 <tr class="ours"><td>qwen3-1.7b</td><td>protocol, 3 retr.</td><td>85.0%</td><td>85.0%</td><td>86.9%</td><td>98.4%</td><td>100.0%</td><td>100.0%</td></tr>
 <tr class="ours"><td>qwen3-4b</td><td>protocol, 3 retr.</td><td>60.0%</td><td>56.7%</td><td>80.3%</td><td>83.6%</td><td>86.7%</td><td>93.3%</td></tr>
 <tr class="ours"><td>qwen3-8b</td><td>protocol, 3 retr.</td><td>40.0%</td><td>43.3%</td><td>68.9%</td><td>68.9%</td><td>76.7%</td><td>100.0%</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>protocol, 3 retr.</td><td>15.0%</td><td>21.7%</td><td>16.4%</td><td>32.8%</td><td>53.3%</td><td>66.7%</td></tr>
 <tr class="ref"><td>GPT-5.2</td><td>published</td><td>11.1%</td><td>19.5%</td><td>20.0%</td><td>31.6%</td><td>68.0%</td><td>74.0%</td></tr>
 <tr class="ref"><td>Claude-4.5-Sonnet</td><td>published</td><td>20.3%</td><td>25.3%</td><td>43.7%</td><td>53.5%</td><td>70.0%</td><td>75.0%</td></tr>
 <tr class="ref"><td>Qwen3-max</td><td>published</td><td>21.4%</td><td>30.1%</td><td>33.4%</td><td>49.1%</td><td>92.0%</td><td>93.0%</td></tr>
 <tr class="ref"><td>Text2CADQuery (specialist)</td><td>published</td><td>44.0%</td><td>–</td><td>67.0%</td><td>–</td><td>80.0%</td><td>–</td></tr>
 </tbody></table></div>
 <h3>Why outputs were invalid (after retries)</h3>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>degenerate</th><th>no_result</th><th>no_solid</th><th>runtime_error</th><th>syntax_error</th></tr></thead><tbody>
-<tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>native, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>2.6%</td><td>20.5%</td><td>0.3%</td></tr>
-<tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 3 retr.</td><td>0.3%</td><td>1.0%</td><td>2.3%</td><td>28.5%</td><td>2.6%</td></tr>
-<tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 3 retr.</td><td>0.7%</td><td>0.7%</td><td>2.0%</td><td>26.2%</td><td>7.0%</td></tr>
-<tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 3 retr.</td><td>0.0%</td><td>0.3%</td><td>2.0%</td><td>19.2%</td><td>2.6%</td></tr>
-<tr class="ours"><td>qwen3-0.6b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>77.5%</td><td>22.5%</td></tr>
-<tr class="ours"><td>qwen3-1.7b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>72.2%</td><td>18.9%</td></tr>
-<tr class="ours"><td>qwen3-4b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.3%</td><td>64.6%</td><td>9.3%</td></tr>
-<tr class="ours"><td>qwen3-8b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>51.3%</td><td>10.6%</td></tr>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>crash</th><th>degenerate</th><th>no_result</th><th>no_solid</th><th>runtime_error</th><th>syntax_error</th><th>timeout</th></tr></thead><tbody>
+<tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>native, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>2.6%</td><td>20.5%</td><td>0.3%</td><td>0.0%</td></tr>
+<tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 3 retr.</td><td>0.0%</td><td>0.3%</td><td>1.0%</td><td>2.3%</td><td>28.5%</td><td>2.6%</td><td>0.0%</td></tr>
+<tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 3 retr.</td><td>0.0%</td><td>0.7%</td><td>0.7%</td><td>2.0%</td><td>26.2%</td><td>7.0%</td><td>0.0%</td></tr>
+<tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.3%</td><td>2.0%</td><td>19.2%</td><td>2.6%</td><td>0.0%</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>protocol, 3 retr.</td><td>0.3%</td><td>0.7%</td><td>0.0%</td><td>0.3%</td><td>8.9%</td><td>0.0%</td><td>0.7%</td></tr>
+<tr class="ours"><td>qwen3-0.6b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>77.5%</td><td>22.5%</td><td>0.0%</td></tr>
+<tr class="ours"><td>qwen3-1.7b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>72.2%</td><td>18.9%</td><td>0.0%</td></tr>
+<tr class="ours"><td>qwen3-4b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>0.3%</td><td>64.6%</td><td>9.3%</td><td>0.0%</td></tr>
+<tr class="ours"><td>qwen3-8b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>51.3%</td><td>10.6%</td><td>0.0%</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>protocol, 3 retr.</td><td>0.0%</td><td>0.7%</td><td>0.7%</td><td>0.7%</td><td>25.5%</td><td>1.7%</td><td>0.0%</td></tr>
 </tbody></table></div>
 <h2>cqe</h2><p class="sub">CadQueryEval: 25 mm-scale parts, pass/fail on six geometric checks; frontier leaderboard available</p>
 <h3>Leaderboard</h3>
@@ -90,6 +98,8 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ref"><td>qwen3.7-max</td><td>published</td><td>see note</td><td>80.0%</td><td>12.0%</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td><td>2026-05-22</td></tr>
 <tr class="ref"><td>qwen3.7-plus</td><td>published</td><td>see note</td><td>56.0%</td><td>24.0%</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td><td>2026-06-03</td></tr>
 <tr class="ref"><td>qwen3.8-flash</td><td>published</td><td>see note</td><td>48.0%</td><td>24.0%</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td><td>2026-08-28</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>base</td><td>protocol, 0 retr.</td><td>44.0%</td><td>40.0%</td><td>40.0%</td><td>0.440</td><td>0.733</td><td>98.345</td><td>0.000</td><td>25</td><td>2026-11-21</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>base</td><td>protocol, 0 retr.</td><td>44.0%</td><td>32.0%</td><td>32.0%</td><td>0.572</td><td>0.841</td><td>46.760</td><td>0.000</td><td>25</td><td>2026-11-23</td></tr>
 <tr class="ref"><td>qwen3.6-plus</td><td>published</td><td>see note</td><td>44.0%</td><td>36.0%</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td></td><td>2026-04-23</td></tr>
 <tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>grpo</td><td>native, 0 retr.</td><td>24.0%</td><td>36.0%</td><td>36.0%</td><td>0.425</td><td>0.664</td><td>84.472</td><td>0.000</td><td>25</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>sft</td><td>native, 0 retr.</td><td>20.0%</td><td>24.0%</td><td>24.0%</td><td>0.322</td><td>0.423</td><td>184.112</td><td>0.098</td><td>25</td><td>2026-11-15</td></tr>
@@ -102,20 +112,24 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ours"><td>qwen3-0.6b</td><td>base</td><td>protocol, 0 retr.</td><td>0.0%</td><td>100.0%</td><td>100.0%</td><td>–</td><td>–</td><td>–</td><td>–</td><td>25</td><td>2026-11-15</td></tr>
 </tbody></table></div>
 <h3>Why outputs were invalid (after retries)</h3>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>no_output_file</th><th>runtime_error</th><th>syntax_error</th></tr></thead><tbody>
-<tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.0%</td><td>36.0%</td><td>0.0%</td></tr>
-<tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>36.0%</td><td>0.0%</td></tr>
-<tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>24.0%</td><td>0.0%</td></tr>
-<tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.0%</td><td>36.0%</td><td>0.0%</td></tr>
-<tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>60.0%</td><td>40.0%</td></tr>
-<tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>80.0%</td><td>12.0%</td></tr>
-<tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>4.0%</td><td>92.0%</td><td>0.0%</td></tr>
-<tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>48.0%</td><td>4.0%</td></tr>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>degenerate</th><th>no_output_file</th><th>runtime_error</th><th>syntax_error</th></tr></thead><tbody>
+<tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>36.0%</td><td>0.0%</td></tr>
+<tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>36.0%</td><td>0.0%</td></tr>
+<tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>24.0%</td><td>0.0%</td></tr>
+<tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>36.0%</td><td>0.0%</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>32.0%</td><td>0.0%</td></tr>
+<tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>60.0%</td><td>40.0%</td></tr>
+<tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>80.0%</td><td>12.0%</td></tr>
+<tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>4.0%</td><td>92.0%</td><td>0.0%</td></tr>
+<tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>48.0%</td><td>4.0%</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>protocol, 0 retr.</td><td>4.0%</td><td>4.0%</td><td>32.0%</td><td>0.0%</td></tr>
 </tbody></table></div>
 <h2>cadprompt</h2><p class="sub">CADPrompt: 200 DeepCAD objects, human-written prompts (&#x27;measured&#x27; = with dimensions, &#x27;abstract&#x27; = without)</p>
 <h3>Leaderboard</h3>
 <p class="note">Rows marked &#x27;published&#x27; — CADPrompt / CADCodeVerify, arXiv 2410.05340 (ICLR 2025), Table 2, single-shot &#x27;Generated&#x27; rows. Only the compile rate is comparable (reported here as IR = 1 - compile rate). The paper&#x27;s geometric metrics use ICP alignment, 1000 points and medians, so they are not listed. 2024-era models.</p>
 <div class="scroll"><table><thead><tr><th>Model</th><th>Stage</th><th>Protocol</th><th>IR ↓</th><th>IR@1 ↓</th><th>IoU_all ↑</th><th>IoU (valid) ↑</th><th>CD×10³ ↓</th><th>dim err ↓</th><th>n</th><th>Date</th></tr></thead><tbody>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>base</td><td>protocol, 0 retr.</td><td>10.3%</td><td>10.3%</td><td>0.341</td><td>0.380</td><td>175.377</td><td>2.683</td><td>400</td><td>2026-11-23</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>base</td><td>protocol, 0 retr.</td><td>30.5%</td><td>30.5%</td><td>0.259</td><td>0.372</td><td>184.310</td><td>1.065</td><td>400</td><td>2026-11-21</td></tr>
 <tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>grpo</td><td>native, 0 retr.</td><td>1.7%</td><td>1.7%</td><td>0.229</td><td>0.233</td><td>228.646</td><td>0.672</td><td>400</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>sft</td><td>native, 0 retr.</td><td>2.2%</td><td>2.2%</td><td>0.206</td><td>0.210</td><td>240.966</td><td>0.771</td><td>400</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>grpo</td><td>native, 0 retr.</td><td>3.7%</td><td>3.7%</td><td>0.182</td><td>0.189</td><td>259.949</td><td>0.880</td><td>400</td><td>2026-11-15</td></tr>
@@ -135,21 +149,25 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.082</td><td>0.281</td></tr>
 <tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.078</td><td>0.265</td></tr>
 <tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.124</td><td>0.287</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>protocol, 0 retr.</td><td>0.184</td><td>0.497</td></tr>
 <tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>–</td><td>0.001</td></tr>
 <tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>0.032</td><td>0.154</td></tr>
 <tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>0.058</td><td>0.192</td></tr>
 <tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.072</td><td>0.186</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>protocol, 0 retr.</td><td>0.133</td><td>0.384</td></tr>
 </tbody></table></div>
 <h3>Why outputs were invalid (after retries)</h3>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>degenerate</th><th>no_solid</th><th>runtime_error</th><th>syntax_error</th></tr></thead><tbody>
-<tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.2%</td><td>0.0%</td><td>1.5%</td><td>0.0%</td></tr>
-<tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.5%</td><td>2.0%</td><td>1.2%</td></tr>
-<tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>1.5%</td><td>4.0%</td><td>1.5%</td></tr>
-<tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.2%</td><td>0.5%</td><td>1.2%</td><td>0.2%</td></tr>
-<tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>88.8%</td><td>11.0%</td></tr>
-<tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.5%</td><td>69.5%</td><td>5.8%</td></tr>
-<tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.2%</td><td>59.8%</td><td>1.2%</td></tr>
-<tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.2%</td><td>0.2%</td><td>53.5%</td><td>1.5%</td></tr>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>degenerate</th><th>no_result</th><th>no_solid</th><th>runtime_error</th><th>syntax_error</th></tr></thead><tbody>
+<tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.2%</td><td>0.0%</td><td>0.0%</td><td>1.5%</td><td>0.0%</td></tr>
+<tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.5%</td><td>2.0%</td><td>1.2%</td></tr>
+<tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>1.5%</td><td>4.0%</td><td>1.5%</td></tr>
+<tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.2%</td><td>0.0%</td><td>0.5%</td><td>1.2%</td><td>0.2%</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>protocol, 0 retr.</td><td>0.2%</td><td>0.2%</td><td>0.0%</td><td>9.8%</td><td>0.0%</td></tr>
+<tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>88.8%</td><td>11.0%</td></tr>
+<tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.5%</td><td>69.5%</td><td>5.8%</td></tr>
+<tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.2%</td><td>59.8%</td><td>1.2%</td></tr>
+<tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.2%</td><td>0.0%</td><td>0.2%</td><td>53.5%</td><td>1.5%</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>1.5%</td><td>0.8%</td><td>28.2%</td><td>0.0%</td></tr>
 </tbody></table></div>
 <h2>deepcad</h2><p class="sub">500 held-out Text2CAD/DeepCAD descriptions (test split of Text-to-CadQuery); GT = executed reference script</p>
 <h3>Leaderboard</h3>
@@ -158,21 +176,25 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>sft</td><td>native, 0 retr.</td><td>1.6%</td><td>1.6%</td><td>0.610</td><td>0.619</td><td>92.484</td><td>0.000</td><td>500</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>grpo</td><td>native, 0 retr.</td><td>0.4%</td><td>0.4%</td><td>0.579</td><td>0.581</td><td>99.373</td><td>0.002</td><td>500</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>sft</td><td>native, 0 retr.</td><td>4.4%</td><td>4.4%</td><td>0.565</td><td>0.591</td><td>101.404</td><td>0.001</td><td>500</td><td>2026-11-15</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>base</td><td>protocol, 0 retr.</td><td>28.8%</td><td>28.8%</td><td>0.234</td><td>0.328</td><td>160.654</td><td>0.320</td><td>500</td><td>2026-11-23</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>base</td><td>protocol, 0 retr.</td><td>38.4%</td><td>38.4%</td><td>0.197</td><td>0.320</td><td>160.956</td><td>0.346</td><td>500</td><td>2026-11-21</td></tr>
 <tr class="ours"><td>qwen3-4b</td><td>base</td><td>protocol, 0 retr.</td><td>66.0%</td><td>66.0%</td><td>0.111</td><td>0.328</td><td>171.786</td><td>0.408</td><td>500</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>qwen3-8b</td><td>base</td><td>protocol, 0 retr.</td><td>67.0%</td><td>67.0%</td><td>0.106</td><td>0.320</td><td>178.325</td><td>0.357</td><td>500</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>qwen3-1.7b</td><td>base</td><td>protocol, 0 retr.</td><td>91.0%</td><td>91.0%</td><td>0.025</td><td>0.274</td><td>169.462</td><td>0.288</td><td>500</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>qwen3-0.6b</td><td>base</td><td>protocol, 0 retr.</td><td>99.6%</td><td>99.6%</td><td>0.001</td><td>0.222</td><td>216.486</td><td>0.467</td><td>500</td><td>2026-11-15</td></tr>
 </tbody></table></div>
 <h3>Why outputs were invalid (after retries)</h3>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>degenerate</th><th>no_result</th><th>runtime_error</th><th>syntax_error</th></tr></thead><tbody>
-<tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.2%</td><td>0.2%</td></tr>
-<tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.4%</td><td>0.0%</td></tr>
-<tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.4%</td><td>2.8%</td><td>1.2%</td></tr>
-<tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.2%</td><td>0.0%</td><td>1.0%</td><td>0.4%</td></tr>
-<tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.2%</td><td>84.2%</td><td>15.2%</td></tr>
-<tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>89.2%</td><td>1.8%</td></tr>
-<tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>65.4%</td><td>0.6%</td></tr>
-<tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>65.0%</td><td>2.0%</td></tr>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>degenerate</th><th>no_result</th><th>no_solid</th><th>runtime_error</th><th>syntax_error</th></tr></thead><tbody>
+<tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>0.2%</td><td>0.2%</td></tr>
+<tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>0.4%</td><td>0.0%</td></tr>
+<tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.4%</td><td>0.0%</td><td>2.8%</td><td>1.2%</td></tr>
+<tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.2%</td><td>0.0%</td><td>0.0%</td><td>1.0%</td><td>0.4%</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.2%</td><td>0.0%</td><td>28.6%</td><td>0.0%</td></tr>
+<tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.2%</td><td>0.0%</td><td>84.2%</td><td>15.2%</td></tr>
+<tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>89.2%</td><td>1.8%</td></tr>
+<tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>65.4%</td><td>0.6%</td></tr>
+<tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>65.0%</td><td>2.0%</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.2%</td><td>0.2%</td><td>37.6%</td><td>0.4%</td></tr>
 </tbody></table></div>
 <h2>synth</h2><p class="sub">Held-out procedural parts in millimetres (plates, flanges, shafts, brackets, ...): exact GT, geo + seq prompts</p>
 <h3>Leaderboard</h3>
@@ -181,6 +203,8 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ours"><td>grpo-qwen3-1.7b-v1</td><td>grpo</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>1.000</td><td>1.000</td><td>9.015</td><td>0.000</td><td>800</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>grpo</td><td>native, 0 retr.</td><td>0.1%</td><td>0.1%</td><td>0.993</td><td>0.994</td><td>9.477</td><td>0.000</td><td>800</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>sft</td><td>native, 0 retr.</td><td>0.2%</td><td>0.2%</td><td>0.990</td><td>0.993</td><td>9.673</td><td>0.000</td><td>800</td><td>2026-11-15</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>base</td><td>protocol, 0 retr.</td><td>6.6%</td><td>6.6%</td><td>0.873</td><td>0.935</td><td>20.071</td><td>0.000</td><td>800</td><td>2026-11-23</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>base</td><td>protocol, 0 retr.</td><td>38.4%</td><td>38.4%</td><td>0.565</td><td>0.917</td><td>22.932</td><td>0.000</td><td>800</td><td>2026-11-21</td></tr>
 <tr class="ours"><td>qwen3-8b</td><td>base</td><td>protocol, 0 retr.</td><td>58.5%</td><td>58.5%</td><td>0.207</td><td>0.500</td><td>142.053</td><td>0.108</td><td>800</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>qwen3-4b</td><td>base</td><td>protocol, 0 retr.</td><td>84.4%</td><td>84.4%</td><td>0.076</td><td>0.484</td><td>137.170</td><td>0.055</td><td>800</td><td>2026-11-15</td></tr>
 <tr class="ours"><td>qwen3-1.7b</td><td>base</td><td>protocol, 0 retr.</td><td>89.9%</td><td>89.9%</td><td>0.058</td><td>0.570</td><td>126.384</td><td>0.070</td><td>800</td><td>2026-11-15</td></tr>
@@ -192,10 +216,12 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.971</td><td>1.000</td><td>0.995</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.972</td><td>1.000</td><td>1.000</td><td>0.977</td><td>0.963</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td></tr>
 <tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.954</td><td>1.000</td><td>0.990</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.986</td><td>1.000</td><td>1.000</td><td>0.980</td><td>0.935</td><td>1.000</td><td>1.000</td><td>0.987</td><td>1.000</td></tr>
 <tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.998</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>protocol, 0 retr.</td><td>0.840</td><td>0.989</td><td>0.951</td><td>0.995</td><td>0.944</td><td>0.654</td><td>0.978</td><td>0.981</td><td>0.979</td><td>0.768</td><td>0.730</td><td>0.778</td><td>0.801</td><td>1.000</td><td>0.575</td><td>1.000</td><td>0.874</td></tr>
 <tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>0.021</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
 <tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>–</td><td>0.109</td><td>0.190</td><td>–</td><td>–</td><td>0.000</td><td>–</td><td>0.061</td><td>0.136</td><td>–</td><td>0.100</td><td>0.020</td><td>0.100</td><td>0.109</td><td>–</td><td>0.150</td><td>–</td></tr>
 <tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>0.021</td><td>0.171</td><td>0.064</td><td>0.057</td><td>0.020</td><td>0.004</td><td>–</td><td>0.071</td><td>0.229</td><td>0.028</td><td>0.056</td><td>0.110</td><td>0.245</td><td>0.139</td><td>–</td><td>0.045</td><td>0.018</td></tr>
 <tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.034</td><td>0.343</td><td>0.521</td><td>0.021</td><td>0.018</td><td>0.035</td><td>–</td><td>0.093</td><td>0.514</td><td>0.034</td><td>0.142</td><td>0.118</td><td>0.466</td><td>0.443</td><td>0.001</td><td>0.584</td><td>0.137</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>protocol, 0 retr.</td><td>0.446</td><td>0.930</td><td>0.312</td><td>0.160</td><td>0.764</td><td>0.951</td><td>–</td><td>0.759</td><td>0.619</td><td>0.656</td><td>0.643</td><td>0.269</td><td>0.583</td><td>0.831</td><td>0.166</td><td>0.923</td><td>0.559</td></tr>
 </tbody></table></div>
 <h3>Why outputs were invalid (after retries)</h3>
 <div class="scroll"><table><thead><tr><th>Model</th><th>Protocol</th><th>degenerate</th><th>no_solid</th><th>runtime_error</th><th>syntax_error</th></tr></thead><tbody>
@@ -203,10 +229,12 @@ tr.ours td:first-child::before{content:"";display:inline-block;width:7px;height:
 <tr class="ours"><td>pilot-grpo-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.1%</td><td>0.0%</td></tr>
 <tr class="ours"><td>pilot-sft-qwen3-0.6b</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.2%</td><td>0.0%</td></tr>
 <tr class="ours"><td>sft-qwen3-1.7b-v1</td><td>native, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>0.0%</td></tr>
+<tr class="ours"><td>deepseek-v4.1-flash</td><td>protocol, 0 retr.</td><td>1.2%</td><td>0.0%</td><td>5.4%</td><td>0.0%</td></tr>
 <tr class="ours"><td>qwen3-0.6b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.0%</td><td>58.5%</td><td>41.4%</td></tr>
 <tr class="ours"><td>qwen3-1.7b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.1%</td><td>86.8%</td><td>3.0%</td></tr>
 <tr class="ours"><td>qwen3-4b</td><td>protocol, 0 retr.</td><td>0.0%</td><td>0.1%</td><td>81.6%</td><td>2.6%</td></tr>
 <tr class="ours"><td>qwen3-8b</td><td>protocol, 0 retr.</td><td>0.2%</td><td>1.2%</td><td>48.1%</td><td>8.9%</td></tr>
+<tr class="ours"><td>qwen3.8-27b</td><td>protocol, 0 retr.</td><td>0.9%</td><td>0.6%</td><td>36.8%</td><td>0.1%</td></tr>
 </tbody></table></div></main><script>
 document.querySelectorAll('th').forEach(th=>th.addEventListener('click',()=>{const t=th.closest('table'),i=[...th.parentNode.children].indexOf(th),
 b=t.tBodies[0],d=th.dataset.d=th.dataset.d==='1'?'-1':'1',num=s=>{const m=s.replace('−','-').match(/-?[\d.]+/);return m?parseFloat(m[0]):NaN};

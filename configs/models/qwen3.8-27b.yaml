@@ -1,0 +1,18 @@
+# Qwen3.8-27B (Aug 2026), base model, no fine-tuning. Evaluated with each benchmark's own prompt.
+# Dense 27.8B with hybrid attention (48 linear-attention + 16 full-attention layers). The
+# checkpoint is a vision-language model; only its text path is used here.
+# bf16 weights are 56 GB: run it on 2 GPUs of 64 GB (vLLM splits the model over every GPU of
+# the job) or on 1 GPU of 141 GB.
+#   scripts/submit.sh --gpus 2 --name base-q38-27b -- t2c eval --model configs/models/qwen3.8-27b.yaml
+name: qwen3.8-27b
+model: Qwen/Qwen3.8-27B
+backend: vllm
+stage: base
+prompt_style: protocol
+chat_template_kwargs:
+  enable_thinking: false      # direct answer; see qwen3.8-27b-think.yaml for the reasoning variant
+sampling:
+  temperature: 0.0
+  max_tokens: 2048
+engine:
+  limit_mm_per_prompt: {image: 0, video: 0}   # text only: no memory reserved for the vision encoder

@@ -46,7 +46,7 @@ scripts/submit.sh --gpus 1 --name eval -- t2c eval --model outputs/train/sft-qwe
 t2c report                           # results/REPORT.md + results/report.html
 ```
 
-`scripts/submit.sh [--gpus N] [--cpus N] [--mem GB] [--time T] [--name X] [--after JOBID] -- <command>`
+`scripts/submit.sh [--gpus N] [--cpus N] [--mem GB] [--time T] [--name X] [--qos Q] [--after JOBID] -- <command>`
 wraps any command in a Slurm job using the current cluster profile; the same commands run
 interactively without it. `--after` chains jobs, so a whole pipeline can be queued at once:
 
@@ -68,6 +68,11 @@ scripts/submit.sh --gpus 1 --after $grpo --name eval-grpo -- t2c eval --model ou
    (`data/bench/*/info.json` has a content hash that is stored with every result).
 4. If compute nodes have no internet: download data and models on the login node
    (`t2c data download`, `hf download Qwen/Qwen3-1.7B`) and set `HF_HUB_OFFLINE=1` in the profile.
+   If no node has internet, `scripts/tunnel_proxy.py` + `ssh -R` lends it one for these
+   downloads; that is how MareNostrum 5 (`configs/clusters/marenostrum5.env`) was set up,
+   see `docs/guides/Scripts and clusters.md`.
+5. `scripts/submit.sh --gpus 1 --cpus 40 --time 01:30:00 -- scripts/smoke_test.sh` checks the
+   whole stack in ~30 min (tests, vLLM, a few SFT and GRPO steps, peak GPU memory).
 
 Results travel through git: `results/runs/*/summary.json` is tracked, so `git pull` on
 either side merges the two clusters' results and `t2c report` shows them together.

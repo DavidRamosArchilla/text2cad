@@ -19,7 +19,7 @@ Two jobs: describe *which* model to run (`ModelSpec`), and turn conversations in
 | `chat_template_kwargs` | e.g. `{enable_thinking: false}` for [[Qwen3]] |
 | `sampling` | `temperature`, `max_tokens`, `top_p`… (default greedy, 2 048 tokens) |
 | `stage`, `base_model`, `train_run`, `step` | lineage, recorded with every result |
-| `engine` | extra vLLM arguments (`max_model_len`, `gpu_memory_utilization`, …) |
+| `engine` | extra vLLM arguments (`max_model_len`, `gpu_memory_utilization`, …); `tensor_parallel_size` defaults to the number of GPUs the job has, so a model too big for one GPU just needs `--gpus 2` |
 | `api` | `base_url`, `api_key_env`, `concurrency`, `params` for API models |
 
 `load_model_spec(arg, overrides, name)` builds it from:

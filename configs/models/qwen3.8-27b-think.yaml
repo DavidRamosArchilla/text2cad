@@ -1,0 +1,18 @@
+# Qwen3.8-27B with its reasoning mode on (the model's default): much slower, shows what
+# "thinking" buys. Sampling = the model's generation_config.json.
+#   scripts/submit.sh --gpus 2 --name base-q38-27b-think -- t2c eval --model configs/models/qwen3.8-27b-think.yaml
+name: qwen3.8-27b-think
+model: Qwen/Qwen3.8-27B
+backend: vllm
+stage: base
+prompt_style: protocol
+chat_template_kwargs:
+  enable_thinking: true
+sampling:
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 20
+  max_tokens: 12288
+engine:
+  max_model_len: 20480
+  limit_mm_per_prompt: {image: 0, video: 0}

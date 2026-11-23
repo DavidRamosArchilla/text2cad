@@ -1,0 +1,96 @@
+{
+ "run_id": "20261121-125102-deepcad-qwen3.8-27b",
+ "created": "2026-11-21T12:51:02",
+ "benchmark": "deepcad",
+ "bench_sha1": "748e96ccccb9",
+ "model": {
+  "name": "qwen3.8-27b",
+  "model": "Qwen/Qwen3.8-27B",
+  "backend": "vllm",
+  "prompt_style": "protocol",
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  },
+  "sampling": {
+   "temperature": 0.0,
+   "max_tokens": 2048
+  },
+  "stage": "base",
+  "base_model": null,
+  "train_run": null,
+  "step": null,
+  "engine": {
+   "limit_mm_per_prompt": {
+    "image": 0,
+    "video": 0
+   }
+  },
+  "api": {}
+ },
+ "metrics": {
+  "overall": {
+   "n": 500,
+   "harness_errors": 0,
+   "ir": 0.384,
+   "ir_first": 0.384,
+   "iou": 0.32047551080324505,
+   "iou_all": 0.19741291465479896,
+   "iou_median": 0.2427550962253192,
+   "cd": 160.9558879054092,
+   "cd_median": 138.18698760384657,
+   "dim_err_median": 0.345537329672684
+  },
+  "groups": {
+   "all": {
+    "n": 500,
+    "harness_errors": 0,
+    "ir": 0.384,
+    "ir_first": 0.384,
+    "iou": 0.32047551080324505,
+    "iou_all": 0.19741291465479896,
+    "iou_median": 0.2427550962253192,
+    "cd": 160.9558879054092,
+    "cd_median": 138.18698760384657,
+    "dim_err_median": 0.345537329672684
+   }
+  }
+ },
+ "errors": {
+  "first_attempt": {
+   "ok": 308,
+   "runtime_error": 188,
+   "no_solid": 1,
+   "syntax_error": 2,
+   "no_result": 1
+  },
+  "final": {
+   "ok": 308,
+   "runtime_error": 188,
+   "no_solid": 1,
+   "syntax_error": 2,
+   "no_result": 1
+  }
+ },
+ "protocol": {
+  "prompt_style": "protocol",
+  "retries": 0,
+  "system_prompt_sha1": "07bf77d967",
+  "res": 256,
+  "n_points": 30000,
+  "timeout": 60.0
+ },
+ "timing": {
+  "generate_s": 93.3,
+  "verify_s": 9.3,
+  "total_s": 102.7
+ },
+ "tags": [],
+ "note": "",
+ "partial": false,
+ "host": "as03r1b31",
+ "git": {
+  "commit": "e4bf3c5",
+  "dirty": true
+ },
+ "t2c_version": "0.1.0"
+}
