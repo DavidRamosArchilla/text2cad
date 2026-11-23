@@ -52,5 +52,7 @@ the model *being trained*.
 compiles CUDA code on first use and fails on nodes without a CUDA toolkit) and vLLM's usage
 statistics. Also used by [[train.grpo]].
 
+Which backend and engine settings each model uses: [[Serving models with vLLM]].
+
 **Used by:** [[evalrun.run]], [[train.sft]], [[train.grpo]], [[train.callbacks]], [[train.common]].
 **Tested in:** [[test_eval]] (`test_model_spec_from_checkpoint`), [[test_callback]] (in-process generation).

@@ -28,6 +28,9 @@ Two ideas make it fast:
 We set `VLLM_USE_FLASHINFER_SAMPLER=0`: that sampler compiles CUDA code on first use and
 fails on nodes without a CUDA toolkit.
 
+Which setup each model needs (one GPU, several GPUs, several nodes) and the problems met on
+the way: [[Serving models with vLLM]].
+
 ## Learn more
 - **vLLM blog — "vLLM: Easy, Fast, and Cheap LLM Serving with PagedAttention"** (2023, the clear explanation):
   <https://blog.vllm.ai/2023/06/20/vllm.html>

@@ -113,6 +113,9 @@ What the script handles on its own, all found on MareNostrum 5:
   temporary storage). HUMMING builds DeepSeek's FP4 expert kernels at startup in `~/.humming`,
   whose file locks do not work across nodes: two nodes building the same kernel crash.
 
+How each model is set up, and the ten attempts it took to get DeepSeek-V4.1 running:
+[[Serving models with vLLM]].
+
 ## `scripts/tunnel_proxy.py` — internet for a cluster without it
 A tiny HTTPS proxy (standard library only) that runs on a machine *with* internet; `ssh -R`
 makes it reachable from the cluster. It only relays connections to an allowlist (PyPI,
@@ -183,16 +186,17 @@ export HTTPS_PROXY=http://127.0.0.1:41873 https_proxy=http://127.0.0.1:41873
 cd /gpfs/scratch/upm106/david/text2cad
 scripts/bootstrap.sh                                  # uv + Python 3.12.16 + every package in uv.lock
 source scripts/env.sh
-HF_HUB_OFFLINE=0 hf download Qwen/Qwen3-8B            # one per model
+HF_HUB_OFFLINE=0 hf download Qwen/Qwen3.8-27B         # one per model
 ```
 
-- **Data** was not rebuilt: `data/` (except `benchcad2/`, which the code does not use) was
-  copied from nibbler with `rsync` and checked file by file with SHA-256 (12,375 files,
+- **Data** was not rebuilt: `data/` was copied from nibbler with `rsync` and checked file by file with SHA-256 (12,375 files,
   identical). Rebuilding works too (`t2c data download` through the tunnel, the rest as a
   CPU job), it just costs CPU hours for the same bytes.
-- **Models**: Qwen3-0.6B/1.7B/4B/8B at the *same revisions* as on nibbler (`hf download
-  --revision <sha>`; a `refs/main` file pointing at that revision was then written by
-  hand, because offline loading asks for `main`), Qwen3-14B/32B at their latest revision.
+- **Models**: Qwen3-0.6B/1.7B (smoke test, SFT) at the *same revisions* as on nibbler
+  (`hf download --revision <sha>`; a `refs/main` file pointing at that revision was then
+  written by hand, because offline loading asks for `main`); Qwen3.8-27B and
+  DeepSeek-V4.1-Flash-1017 at their latest revision. Qwen3-4B/8B/14B/32B were downloaded
+  too and deleted unused on 2026-11-23 (`hf cache rm model/Qwen/Qwen3-8B`).
 - **Checkpoints**: `outputs/train/{sft,grpo}-qwen3-1.7b-v1/final` (+ configs, metadata,
   TensorBoard logs) copied and hash-checked, so GRPO can start from the SFT model there.
 

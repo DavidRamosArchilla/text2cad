@@ -47,7 +47,7 @@ external links; pick one): [[LLMs and transformers]] → [[Tokenizers and chat t
 **Big picture** — [[Pipeline]] · [[Glossary]] · [[Libraries]]
 
 **Guides** — [[Walkthrough - scoring one answer]] · [[Walkthrough - one GRPO step]] ·
-[[Reading the report]] · [[Configs]] · [[Scripts and clusters]]
+[[Reading the report]] · [[Configs]] · [[Scripts and clusters]] · [[Serving models with vLLM]]
 
 **Code** (`src/t2c/`) — [[t2c package]]
 - top level: [[cli]] · [[paths]] · [[prompts]]
