@@ -60,11 +60,27 @@ Read by [[train.sft]]. Top-level keys:
 | `data.dataset`, `data.max_length` | which built dataset; longer samples are dropped |
 | `weights_dtype` | `float32` master weights ([[Mixed precision]]) |
 | `report_to` | `[tensorboard]`, add `wandb` / `trackio` ([[Experiment tracking]]) |
-| `eval_during_training` | benchmark subset every N steps ([[train.callbacks]]) |
-| `train:` | passed unchanged to TRL's `SFTConfig` (= transformers `TrainingArguments`): epochs, batch size, learning rate, schedule, eval/save frequency… |
+| `eval_during_training` | benchmark scores every N steps, logged next to the loss: in process on a subset ([[train.callbacks]]), or with `mode: sidecar` from exports scored on another node on the full benchmarks ([[train.export]], [[train.watch]]) |
+| `resume_from_checkpoint` | a checkpoint path, or `auto`: continue from the newest `checkpoint-*` of this run if there is one (resubmit a job that hit its time limit unchanged) |
+| `train:` | passed to TRL's `SFTConfig` (= transformers `TrainingArguments`): epochs, batch size, learning rate, schedule, eval/save frequency… |
+
+Two keys inside `train:` (and `grpo:`) are worth knowing for multi-GPU runs:
+- `global_batch_size` — sequences (GRPO: completions) per optimiser step. It is not a
+  transformers argument: `common.trainer_args` turns it into `gradient_accumulation_steps`
+  for the number of GPUs of the job, so the recipe means the same on 16 GPUs or 64.
+- `fsdp: true` + `fsdp_config:` — shard the model with FSDP2 ([[Multi-GPU training]]):
+  `transformer_layer_cls_to_wrap` (one shard unit per decoder layer),
+  `activation_checkpointing` (instead of `gradient_checkpointing`, which must then be
+  `false`), `cpu_ram_efficient_loading` (only rank 0 reads the checkpoint),
+  `state_dict_type: SHARDED_STATE_DICT` (each rank saves its own part of a checkpoint).
 
 Files: `qwen3-0.6b.yaml` (fast, for learning the plumbing), `qwen3-1.7b.yaml`,
-`qwen3-8b.yaml` (gradient checkpointing, ≈100 GB per checkpoint with optimizer state).
+`qwen3-8b.yaml` (gradient checkpointing, ≈100 GB per checkpoint with optimizer state),
+`qwen3.8-27b.yaml` (FSDP over several nodes, scored on its own node while it trains;
+[[Training Qwen3.8-27B]]) `qwen3.8-27b-distill.yaml` (the same on DeepSeek-V4.1's
+verified answers, [[data.distill]]), `qwen3.8-27b-distill-control.yaml` (its control: the
+same prompts with the dataset's scripts) and `qwen3.8-27b-distill-mix.yaml` (all `sft/v1`
+prompts, the teacher's code where it passed).
 
 ## `configs/grpo/` — stage 2
 Read by [[train.grpo]]. Same top-level keys as SFT plus:
@@ -75,7 +91,11 @@ Read by [[train.grpo]]. Same top-level keys as SFT plus:
 | `reward:` | reward ladder and training-time verifier settings ([[cad.reward]]) |
 | `chatter_penalty` | subtracted for prose outside the code block |
 | `cad_workers` | CAD processes (default: allocated cores − 1) |
-| `grpo:` | passed unchanged to TRL's `GRPOConfig`: group size, rollouts per step, lr, temperature, `beta`, vLLM settings… |
+| `grpo:` | passed to TRL's `GRPOConfig`: group size, rollouts per step, lr, temperature, `beta`, vLLM settings… (`global_batch_size` and `fsdp` as for SFT) |
+
+`qwen3.8-27b.yaml` generates with one vLLM engine per node inside the training processes
+(`vllm_mode: colocate`, `vllm_tensor_parallel_size: 4`, `vllm_enable_sleep_mode: true`).
+`qwen3.8-27b-distill.yaml` is the same run started from the distillation model instead.
 
 Walkthrough of what these do in one step: [[Walkthrough - one GRPO step]].
 

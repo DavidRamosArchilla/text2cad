@@ -1,0 +1,17 @@
+# Qwen4-35B-A3B (Dec 2026), base model, no fine-tuning. Evaluated with each benchmark's own prompt.
+# MoE: 35B parameters, 3B active per token, plus a 20.5B n-gram table (vLLM keeps it in host
+# memory) and a 2B MTP head (not used here). The checkpoint is a vision-language model; vLLM
+# loads only its language model (backends.py sets language_model_only for such checkpoints) and
+# the standard tokenizer in tokenizer-compat/ (backends.tokenizer_dir). Needs vLLM >= 0.36
+# (a pinned nightly, pyproject.toml). bf16 weights on the GPUs are 73 GB: 4 GPUs of 64 GB.
+#   scripts/submit.sh --gpus 4 --name base-q4 -- t2c eval --model configs/models/qwen4-35b-a3b.yaml
+name: qwen4-35b-a3b
+model: Qwen/Qwen4-35B-A3B
+backend: vllm
+stage: base
+prompt_style: protocol
+chat_template_kwargs:
+  enable_thinking: false      # = reasoning_effort "off": answer directly, like every other model here
+sampling:
+  temperature: 0.0
+  max_tokens: 2048

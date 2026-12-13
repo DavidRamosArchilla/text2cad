@@ -26,10 +26,10 @@ dependencies = [
 # Everything needed on a GPU node: local inference (vLLM) + training (TRL).
 gpu = [
     "torch>=2.9",
-    "transformers>=5.0",
-    "trl>=1.10",
+    "transformers>=5.27,<5.28",  # 5.26 added Qwen4; 5.27 fixed its MTP head and CPU offload
+    "trl>=1.20",                 # first release that supports vLLM 0.35 (and Qwen4 in AsyncGRPO)
     "accelerate>=1.10",
-    "vllm>=0.30",
+    "vllm",                      # a pinned nightly, see [tool.uv.sources]: Qwen4 needs vLLM >= 0.36
     "tensorboard>=2.18",
 ]
 dev = [
@@ -63,3 +63,10 @@ ignore = ["E501", "B008"]
 # Use uv's own standalone CPython so both clusters run the identical interpreter
 # (no dependency on whatever conda/system python happens to be installed).
 python-preference = "only-managed"
+# Both clusters are Linux x86-64, and the pinned vLLM nightly only exists for it.
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+# vLLM nightly of 2026-12-09 (main @ 8fd55d77): the first builds that run Qwen4-35B-A3B
+# (Qwen4MoeForConditionalGeneration). Replace with a release (>= 0.36.0) once there is one.
+vllm = { url = "https://wheels.vllm.ai/8fd55d77fceec38d4d3367dbfca98f33733f88fc/vllm-0.35.0rc1.dev641%2Bg8fd55d77f-cp38-abi3-manylinux_2_28_x86_64.whl" }

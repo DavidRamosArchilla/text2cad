@@ -116,6 +116,41 @@ What the script handles on its own, all found on MareNostrum 5:
 How each model is set up, and the ten attempts it took to get DeepSeek-V4.1 running:
 [[Serving models with vLLM]].
 
+## `scripts/train_multinode.sh` — fine-tune one model across several nodes
+For models too big for one GPU (Qwen3.8-27B). Inside a multi-node job it runs `torchrun` on
+every node but the last (one process per GPU, FSDP as configured in the config's
+`train:`/`grpo:` block) and `t2c train watch` on the last one, which scores each model
+export on the benchmarks while training goes on ([[train.export]], [[train.watch]]).
+
+```bash
+scripts/submit.sh --nodes 17 --gpus 4 --time 3-00:00:00 --name sft-q38 -- \
+    scripts/train_multinode.sh sft configs/sft/qwen3.8-27b.yaml [key=value …]
+```
+
+- `T2C_EVAL_NODES=0` trains on every node, without the scoring node.
+- Logs: `outputs/slurm/<name>-<id>.train-node<N>.log` (node 0 has the progress bar and the
+  losses), `.watch.log`, and once a minute per node `.gpu-node<N>.csv` (GPU memory and
+  load) and `.mem-node<N>.log` (host memory).
+- Same environment fixes as `serve_multinode.sh` (`OMP_NUM_THREADS` per process,
+  `VLLM_HOST_IP` for GRPO's vLLM engines).
+- If training fails, the scorer still scores what was exported, then stops. A job that hits
+  its time limit is resubmitted unchanged: `resume_from_checkpoint: auto` continues from
+  the newest checkpoint and the scorer skips what it already scored.
+
+## `scripts/distill_multinode.sh` — teacher answers on many nodes
+Splits the job into pairs of nodes, starts a DeepSeek-V4.1-Flash server on each pair
+(`serve_multinode.sh` with `T2C_SERVE_HOSTS`), runs `t2c data distill --shard i/n` against
+each, and merges the shards when all of them finished ([[data.distill]]). 16 nodes = 8
+servers answered the 146k `sft/v1` prompts in about 2 h (2026-11-28). Resubmitting with the
+same node count continues unfinished shards.
+
+## `scripts/pipelines/` — stages that share one allocation
+Jobs on MareNostrum 5's `acc_ehpc` wait days to start, so consecutive stages run in one job:
+`qwen3.8-27b-sft-grpo.sh` (SFT, then GRPO from it) and `qwen3.8-27b-distill.sh`
+(distillation data, SFT on it, then the control run on the same prompts), and
+`qwen3.8-27b-distill-mix.sh` (builds the mixed set if missing, then SFT on it). Each skips a stage whose output already exists, so a
+resubmitted job picks up where the last one stopped. See [[Training Qwen3.8-27B]].
+
 ## `scripts/tunnel_proxy.py` — internet for a cluster without it
 A tiny HTTPS proxy (standard library only) that runs on a machine *with* internet; `ssh -R`
 makes it reachable from the cluster. It only relays connections to an allowlist (PyPI,
@@ -181,13 +216,27 @@ Nothing needed internet except three downloads, all made on `transfer1` through 
 python3 scripts/tunnel_proxy.py 18457
 ssh -N -R 127.0.0.1:41873:127.0.0.1:18457 marenostrum
 
-# on transfer1
+# on transfer1 (or alogin1: see below)
 export HTTPS_PROXY=http://127.0.0.1:41873 https_proxy=http://127.0.0.1:41873
 cd /gpfs/scratch/upm106/david/text2cad
 scripts/bootstrap.sh                                  # uv + Python 3.12.16 + every package in uv.lock
 source scripts/env.sh
 HF_HUB_OFFLINE=0 hf download Qwen/Qwen3.8-27B         # one per model
 ```
+
+**Updating the environment through the tunnel** (2026-12-09, for Qwen4): run it on `alogin1`
+(`ssh -R` works there too; logging into `transfer1` sometimes took many minutes), with a long
+network timeout and few parallel downloads — uv's defaults (30 s, 50 downloads at once) choke
+the single tunnel, and the first attempt failed after two hours on a 2.5 MB package:
+
+```bash
+export UV_HTTP_TIMEOUT=600 UV_CONCURRENT_DOWNLOADS=4
+uv sync --frozen --extra gpu --extra dev
+```
+
+The proxy's allowlist includes `wheels.vllm.ai` (vLLM nightly builds) and
+`download.pytorch.org`. uv downloads everything before it installs anything, so a failed
+download leaves `.venv` as it was.
 
 - **Data** was not rebuilt: `data/` was copied from nibbler with `rsync` and checked file by file with SHA-256 (12,375 files,
   identical). Rebuilding works too (`t2c data download` through the tunnel, the rest as a

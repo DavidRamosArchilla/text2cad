@@ -1,7 +1,12 @@
 """Stage 1: supervised fine-tuning (full weights) on description -> CadQuery pairs.
 
     t2c train sft configs/sft/<config>.yaml [key=value ...]
-    accelerate launch --num_processes 2 -m t2c.cli train sft configs/sft/<config>.yaml   # multi-GPU
+    scripts/train_multinode.sh sft configs/sft/<config>.yaml        # FSDP over several nodes (inside a Slurm job)
+
+A model too big for one GPU is sharded with FSDP2: ``fsdp`` / ``fsdp_config`` in the
+config's ``train`` block (see configs/sft/qwen3.8-27b.yaml). Its benchmark scores are then
+computed on another node from periodic exports (``eval_during_training.mode: sidecar``,
+train/export.py and train/watch.py).
 
 The prompt is rendered here with the tokenizer's chat template -- exactly the function the
 evaluation backends use -- and the loss is computed on the completion tokens only.
@@ -10,11 +15,12 @@ evaluation backends use -- and the loss is computed on the completion tokens onl
 from __future__ import annotations
 
 import json
+import os
 
 from .. import prompts
 from ..data.build import read_built
-from ..infer.backends import render_prompt
-from . import common
+from ..infer.backends import load_tokenizer, render_prompt
+from . import common, export
 
 
 def _encode(rows: list[dict], tokenizer, chat_kwargs: dict, max_length: int) -> tuple[list[dict], int]:
@@ -33,17 +39,20 @@ def _encode(rows: list[dict], tokenizer, chat_kwargs: dict, max_length: int) -> 
 
 def main(config_path: str, overrides: list[str] | None = None) -> None:
     cfg = common.load_config(config_path, overrides)
+    sidecar = export.sidecar_mode(cfg)
+    if common.is_sharded(cfg):
+        # Large models fill the GPU; growable segments avoid losing several GB to fragmentation.
+        # (Not for GRPO: vLLM's sleep mode refuses this allocator setting.)
+        os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     # CAD workers for in-training benchmark scoring: started before the GPU stack loads,
     # and only on the main process of a multi-GPU run.
     executor = None
-    if common.bench_eval_enabled(cfg) and common.is_main_process():
+    if common.bench_eval_enabled(cfg) and not sidecar and common.is_main_process():
         from ..cad.sandbox import CadExecutor
 
         executor = CadExecutor(workers=cfg.get("cad_workers")).start()
 
-    import torch
     from datasets import Dataset
-    from transformers import AutoModelForCausalLM, AutoTokenizer
     from trl import SFTConfig, SFTTrainer
 
     from . import callbacks
@@ -53,7 +62,7 @@ def main(config_path: str, overrides: list[str] | None = None) -> None:
     chat_kwargs = cfg.get("chat_template_kwargs") or {}
     max_length = int(cfg["data"].get("max_length", 2048))
 
-    tokenizer = AutoTokenizer.from_pretrained(init)
+    tokenizer = load_tokenizer(init)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
     train_rows, _ = read_built(cfg["data"]["dataset"], "train")
@@ -74,9 +83,6 @@ def main(config_path: str, overrides: list[str] | None = None) -> None:
               f"tokens/sample: median={lengths[len(lengths) // 2]} p99={lengths[int(len(lengths) * 0.99)]} max={lengths[-1]}")  # fmt: skip
         print("[sft] example prompt as the model sees it:\n" + tokenizer.decode(train[0]["input_ids"])[:1500])
 
-    # Full fine-tuning keeps fp32 master weights (bf16 weights cannot absorb 1e-5-sized updates);
-    # the forward/backward pass still runs in bf16 through autocast (`bf16: true`).
-    model = AutoModelForCausalLM.from_pretrained(init, dtype=getattr(torch, cfg.get("weights_dtype", "float32")))
     args = SFTConfig(
         output_dir=str(out),
         run_name=cfg["run_name"],
@@ -85,9 +91,18 @@ def main(config_path: str, overrides: list[str] | None = None) -> None:
         report_to=cfg.get("report_to", ["tensorboard"]),
         save_only_model=False,
         seed=int(cfg.get("seed", 0)),
-        **cfg["train"],
+        **common.trainer_args(cfg, "train"),
     )
-    bench_eval = callbacks.from_config(cfg, out, executor, tokenizer, chat_kwargs)
+    # Full fine-tuning keeps fp32 master weights (bf16 weights cannot absorb 1e-5-sized updates);
+    # the forward/backward pass still runs in bf16 through autocast (`bf16: true`). Under FSDP
+    # only rank 0 reads the checkpoint (common.prepare_fsdp_loading); the others get it from rank 0.
+    common.prepare_fsdp_loading(cfg)
+    model = common.load_model(init, cfg, "train")
+    parent = init if parent_meta else None
+    if sidecar:
+        bench_eval = export.ExportForEvalCallback(cfg, out, "sft", base_model, parent, chat_kwargs)
+    else:
+        bench_eval = callbacks.from_config(cfg, out, executor, tokenizer, chat_kwargs)
     trainer = SFTTrainer(
         model=model,
         args=args,
@@ -99,10 +114,17 @@ def main(config_path: str, overrides: list[str] | None = None) -> None:
     if bench_eval:
         bench_eval.trainer = trainer
     try:
-        trainer.train(resume_from_checkpoint=cfg.get("resume_from_checkpoint"))
+        trainer.train(resume_from_checkpoint=common.resume_arg(cfg, out))
     finally:
         if executor is not None:
             executor.close()
+    from . import qwen4
+
+    if common.is_sharded(cfg) or qwen4.is_qwen4(model.config):  # Qwen4 is always saved in its checkpoint layout
+        export.finish(trainer, out, cfg, "sft", base_model, parent, chat_kwargs)
+        if common.is_main_process():
+            print(f"[sft] done: {out / 'final'}  (evaluate with: t2c eval --model {out / 'final'})")
+        return
     if common.is_main_process():
         trainer.save_model(str(out / "final"))
         tokenizer.save_pretrained(str(out / "final"))

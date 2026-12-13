@@ -47,15 +47,16 @@ external links; pick one): [[LLMs and transformers]] → [[Tokenizers and chat t
 **Big picture** — [[Pipeline]] · [[Glossary]] · [[Libraries]]
 
 **Guides** — [[Walkthrough - scoring one answer]] · [[Walkthrough - one GRPO step]] ·
-[[Reading the report]] · [[Configs]] · [[Scripts and clusters]] · [[Serving models with vLLM]]
+[[Reading the report]] · [[Configs]] · [[Scripts and clusters]] · [[Serving models with vLLM]] ·
+[[Training Qwen3.8-27B]] · [[Training Qwen4-35B-A3B]] · [[Results and conclusions]]
 
 **Code** (`src/t2c/`) — [[t2c package]]
 - top level: [[cli]] · [[paths]] · [[prompts]]
 - `cad/` the verifier: [[cad.sandbox]] · [[cad.codeutil]] · [[cad.geometry]] · [[cad.metrics]] · [[cad.reward]]
-- `data/`: [[data.sources]] · [[data.prepare]] · [[data.synth]] · [[data.build]]
+- `data/`: [[data.sources]] · [[data.prepare]] · [[data.synth]] · [[data.build]] · [[data.distill]]
 - `bench/`: [[bench.base]] · [[bench.suites]] · [[bench.cqe]]
 - `infer/`, `evalrun/`, `results/`: [[infer.backends]] · [[evalrun.run]] · [[results.store]] · [[results.report]]
-- `train/`: [[train.common]] · [[train.sft]] · [[train.grpo]] · [[train.callbacks]]
+- `train/`: [[train.common]] · [[train.sft]] · [[train.grpo]] · [[train.callbacks]] · [[train.export]] · [[train.watch]] · [[train.qwen4]]
 
 **Data** — [[Data overview]] · [[DeepCAD and Text2CAD]] · [[Text-to-CadQuery dataset]] ·
 [[CAD-Coder dataset]] · [[Synthetic parts]] · [[Dataset recipes]]

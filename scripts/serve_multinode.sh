@@ -11,7 +11,9 @@
 # --pipeline-parallel-size 2 (tensor parallel inside a node, pipeline stages across nodes;
 # less traffic between nodes, but not every model supports it). The server listens on
 # localhost:$T2C_SERVE_PORT (default 8000) of the first node; vLLM's logs go to
-# outputs/slurm/<job>-<id>.vllm-node<N>.log. Tested on MareNostrum 5: Qwen3-8B with TP 4 x PP 2
+# outputs/slurm/<job>-<id>.vllm-node<N>.log. T2C_SERVE_HOSTS=<host,host,...> serves on those
+# nodes of the job only and runs the command on the first of them (scripts/distill_multinode.sh
+# runs several servers side by side this way; T2C_SERVE_TAG keeps their logs apart). Tested on MareNostrum 5: Qwen3-8B with TP 4 x PP 2
 # (2026-11-21, ready in ~4 min) and DeepSeek-V4.1-Flash with TP 8 (2026-11-23, ready in 23 min,
 # configs/models/deepseek-v4.1-flash.yaml). The "srun: ... Killed" lines at the end are the
 # server being stopped after the command finished.
@@ -19,7 +21,7 @@ set -euo pipefail
 
 if [ "${1:-}" = "--node-worker" ]; then   # one node's share, started by srun below
     eval "serve_args=($T2C_SERVE_ARGS)"
-    rank="${SLURM_NODEID:?}"
+    rank="${SLURM_PROCID:?}"   # one task per node; task 0 runs on the first (head) node
     extra=(); [ "$rank" -gt 0 ] && extra=(--headless)   # only the first node runs the API server
     # Some clusters export OMP_NUM_THREADS=<all cores of the job> (MareNostrum 5: 80), which every
     # GPU worker would then use; unset, vLLM splits the cores between workers and serves with 1.
@@ -41,7 +43,7 @@ if [ "${1:-}" = "--node-worker" ]; then   # one node's share, started by srun be
         mkdir -p "$HUMMING_CACHE_DIR" "$HUMMING_TMP_DIR"
     fi
     exec vllm serve "$T2C_SERVE_MODEL" --served-model-name "$T2C_SERVE_MODEL" --port "$T2C_SERVE_PORT" \
-        --nnodes "$SLURM_JOB_NUM_NODES" --node-rank "$rank" --master-addr "$T2C_SERVE_HEAD" \
+        --nnodes "$T2C_SERVE_NNODES" --node-rank "$rank" --master-addr "$T2C_SERVE_HEAD" \
         "${extra[@]}" "${serve_args[@]}"
 fi
 
@@ -53,7 +55,12 @@ while [ $# -gt 0 ] && [ "$1" != "--" ]; do serve_args+=("$1"); shift; done
 [ "${1:-}" = "--" ] && shift
 [ $# -gt 0 ] || { echo "no command after '--'" >&2; exit 2; }
 
-nnodes="${SLURM_JOB_NUM_NODES:-1}"
+if [ -n "${T2C_SERVE_HOSTS:-}" ]; then
+    IFS=, read -r -a hosts <<< "$T2C_SERVE_HOSTS"
+else
+    mapfile -t hosts < <(scontrol show hostnames "$SLURM_JOB_NODELIST")
+fi
+nnodes="${#hosts[@]}"
 gpus_per_node="$(nvidia-smi -L | wc -l)"
 
 # Tensor parallel across nodes: vLLM 0.33 still sets up its single-node all-reduce paths (torch
@@ -72,26 +79,26 @@ if [ "$tp" -gt "$gpus_per_node" ]; then
     serve_args+=(--disable-custom-all-reduce --compilation-config.pass_config.fuse_allreduce_rms false)
 fi
 export T2C_SERVE_MODEL="$model" T2C_SERVE_PORT="${T2C_SERVE_PORT:-8000}"
-export T2C_SERVE_HEAD; T2C_SERVE_HEAD="$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -1)"
+export T2C_SERVE_HEAD="${hosts[0]}" T2C_SERVE_NNODES="$nnodes"
 export T2C_SERVE_ARGS; T2C_SERVE_ARGS="$(printf '%q ' "${serve_args[@]}")"
 # Same defaults as the in-process backend (src/t2c/infer/backends.py: configure_vllm_env).
 export VLLM_USE_FLASHINFER_SAMPLER="${VLLM_USE_FLASHINFER_SAMPLER:-0}" VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1
 
-log="$T2C_OUTPUT_DIR/slurm/${SLURM_JOB_NAME:-serve}-$SLURM_JOB_ID.vllm-node%n.log"
-echo "[serve] $model on $nnodes node(s) x $gpus_per_node GPU(s), head $T2C_SERVE_HEAD:$T2C_SERVE_PORT, logs ${log/\%n/<N>}"
+log="$T2C_OUTPUT_DIR/slurm/${SLURM_JOB_NAME:-serve}-$SLURM_JOB_ID${T2C_SERVE_TAG:+.$T2C_SERVE_TAG}.vllm-node%t.log"
+echo "[serve] $model on $nnodes node(s) x $gpus_per_node GPU(s), head $T2C_SERVE_HEAD:$T2C_SERVE_PORT, logs ${log/\%t/<N>}"
 # shellcheck disable=SC2059
-srun --overlap --nodes="$nnodes" --ntasks="$nnodes" --ntasks-per-node=1 --kill-on-bad-exit=1 \
+srun --overlap --nodes="$nnodes" --ntasks="$nnodes" --ntasks-per-node=1 -w "$(IFS=,; echo "${hosts[*]}")" --kill-on-bad-exit=1 \
     --cpus-per-task="${SLURM_CPUS_PER_TASK:-1}" "$(printf -- "${T2C_GPU_FLAG:---gres=gpu:%d}" "$gpus_per_node")" \
     --output="$log" "$0" --node-worker &
 server=$!
 trap 'kill "$server" 2>/dev/null; wait "$server" 2>/dev/null' EXIT
 
-url="http://localhost:$T2C_SERVE_PORT/v1/models"
+url="http://$T2C_SERVE_HEAD:$T2C_SERVE_PORT/v1/models"
 deadline=$(( SECONDS + ${T2C_SERVE_TIMEOUT:-3600} ))
 until curl -sf "$url" >/dev/null 2>&1; do
     if ! kill -0 "$server" 2>/dev/null; then
         echo "[serve] vLLM exited before it was ready; last lines of the first node's log:" >&2
-        tail -40 "${log/\%n/0}" >&2; exit 1
+        tail -40 "${log/\%t/0}" >&2; exit 1
     fi
     [ $SECONDS -lt $deadline ] || { echo "[serve] not ready after ${T2C_SERVE_TIMEOUT:-3600} s" >&2; exit 1; }
     sleep 10
@@ -99,7 +106,11 @@ done
 echo "[serve] ready after ${SECONDS} s; running: $*"
 export T2C_SERVE_URL="http://localhost:$T2C_SERVE_PORT/v1"
 set +e
-"$@"
+if [ -n "${T2C_SERVE_HOSTS:-}" ]; then   # on the server's first node, where localhost is the server
+    srun --overlap --nodes=1 --ntasks=1 -w "$T2C_SERVE_HEAD" --cpus-per-task="${SLURM_CPUS_PER_TASK:-1}" "$@"
+else
+    "$@"
+fi
 rc=$?
 echo "[serve] command finished with exit code $rc; stopping vLLM"
 exit $rc

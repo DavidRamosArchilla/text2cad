@@ -3,7 +3,8 @@
 Every ``every_steps`` optimiser steps the model being trained answers a fixed subset of
 each benchmark and the scores are logged through the trainer. They therefore show up in
 the same tracker as the loss -- TensorBoard, W&B or trackio, whatever ``report_to`` says --
-under ``eval/<benchmark>_<metric>``, and in ``<run>/bench_log.jsonl``.
+under ``eval/<benchmark>_<metric>`` (one headline metric per benchmark, as in the report),
+and in ``<run>/bench_log.jsonl`` (every metric).
 
 Config block (same for SFT and GRPO; ``every_steps: 0`` or no block turns it off):
 
@@ -43,9 +44,18 @@ from ..bench import registry
 from ..cad.sandbox import CadExecutor
 from ..evalrun.run import evaluate
 from ..infer.backends import Backend, hf_generate
-from .common import bench_eval_enabled
+from .common import bench_eval_enabled, resume_arg
 
-LOGGED_METRICS = ("ir", "iou_all", "iou", "pass_rate")
+
+def headline(name: str, overall: dict) -> tuple[str, float] | None:
+    """The one metric logged per benchmark: the report's headline (t2cb ``ir``, cqe
+    ``pass_rate``, ``iou_all`` elsewhere), as ``("<benchmark>_<metric>", value)``."""
+    from ..results.report import HEADLINE
+
+    key = HEADLINE.get(name, ("iou_all",))[0]
+    if overall.get(key) is None:
+        return None
+    return f"{name}_{key}", float(overall[key])
 
 
 class InProcessBackend(Backend):
@@ -122,9 +132,9 @@ class BenchmarkEvalCallback(TrainerCallback):
                     continue
                 out, _, _ = evaluate(None, backend, bench, self.executor, style="native", retries=0, limit=self.limit, spread=True)
                 overall = out["metrics"]["overall"]
-                for key in LOGGED_METRICS:
-                    if overall.get(key) is not None:
-                        logs[f"eval_{name}_{key}"] = float(overall[key])
+                h = headline(name, overall)
+                if h is not None:
+                    logs[f"eval_{h[0]}"] = h[1]
                 if self.log_path is not None:
                     with self.log_path.open("a") as fh:
                         fh.write(json.dumps({"step": step, "benchmark": name, **overall}) + "\n")
@@ -161,6 +171,6 @@ def from_config(cfg: dict, out_dir: Path, executor: CadExecutor | None, tokenize
         limit=ec.get("limit", 48),
         # The Trainer fires on_train_begin before it restores a checkpoint's step counter, so a
         # resumed run would log the resumed weights as "step 0": decide it here instead.
-        at_start=bool(ec.get("at_start", True)) and not cfg.get("resume_from_checkpoint"),
+        at_start=bool(ec.get("at_start", True)) and resume_arg(cfg, out_dir) is None,
         log_path=out_dir / "bench_log.jsonl",
     )

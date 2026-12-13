@@ -20,13 +20,17 @@ Builds `results/REPORT.md` and `results/report.html` from the run summaries.
 
 ## Sections it writes
 1. **Scoreboard** — one row per model × prompt style.
+   **Figures** — PNGs in `results/figures/`, written by `results/figures.py` (matplotlib) and
+   embedded below the scoreboard: benchmark curves while training (from each run's
+   `bench_log.jsonl`) and the final scores. Which runs go into which figure is listed at the
+   top of `figures.py` (`CURVES`, `FINALS`); runs not on this machine are left out.
 2. **Per benchmark** — leaderboard (ours + published, sorted by the headline metric),
    by-group table, invalid-reason table.
 3. **Training runs** — headline metric per evaluated checkpoint of each training run.
 
 `Table` renders the same data as Markdown and as HTML; the HTML has inline CSS (light and
-dark mode) and a few lines of JavaScript for sortable columns. No external files, so
-`report.html` can be copied anywhere.
+dark mode) and a few lines of JavaScript for sortable columns. The only external files are
+the figures: copy `report.html` together with `figures/`.
 
 **Used by:** [[evalrun.run]] (after every full eval), [[cli]] (`t2c report`).
 **Tested in:** [[test_eval]] (`test_store_and_report`).

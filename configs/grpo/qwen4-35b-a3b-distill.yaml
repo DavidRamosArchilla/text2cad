@@ -1,0 +1,72 @@
+# Qwen4-35B-A3B, GRPO from the distillation model (sft-qwen4-35b-a3b-distill-v1): the recipe that
+# gave the best 27B model, run for 600 steps instead of 300 because the 27B run's deepcad score
+# was still rising at 300. Same layout as the 27B GRPO run (MareNostrum 5, 16 + 1 nodes):
+#   scripts/submit.sh --nodes 17 --gpus 4 --time 3-00:00:00 --name q4-distill -- \
+#       scripts/pipelines/qwen4-35b-a3b-distill-grpo.sh      # distillation, then this
+run_name: grpo-qwen4-35b-a3b-distill-v1
+init_from: train/sft-qwen4-35b-a3b-distill-v1/final
+base_model: Qwen/Qwen4-35B-A3B
+
+data:
+  dataset: rl/v1                # same prompt pool as grpo-qwen3-1.7b-v1 (6,000 prompts)
+
+weights_dtype: float32
+report_to: [tensorboard]
+seed: 0
+resume_from_checkpoint: auto
+chatter_penalty: 0.05
+cad_workers: 16                 # per training process (4 per node, 80 cores)
+
+eval_during_training:
+  mode: sidecar
+  every_steps: 50
+  at_start: true                # the distillation model, scored again: the curve's starting point
+  benchmarks: [all]
+
+reward:                         # see src/t2c/cad/reward.py (same as the 1.7B run)
+  r_parsed: 0.1
+  r_ran: 0.2
+  r_valid: 0.3
+  w_iou: 0.5
+  w_cd: 0.1
+  w_dim: 0.1
+  res: 64
+  n_points: 4000
+  timeout: 20
+
+grpo:                           # passed to trl.GRPOConfig
+  max_steps: 600                # 600 x 16 prompts = 9,600: the 6,000 prompts 1.6 times
+  num_generations: 8
+  global_batch_size: 128        # completions per optimiser step = 16 prompts x 8, whatever the GPU count
+  per_device_train_batch_size: 1  # 64 GPUs: 2 micro-batches (like SFT, 2 is too much for 64 GB)
+  learning_rate: 1.0e-6         # half of the 1.7B run's
+  lr_scheduler_type: constant_with_warmup
+  warmup_steps: 10
+  max_grad_norm: 0.5
+  max_completion_length: 1024
+  temperature: 1.0
+  beta: 0.0
+  mask_truncated_completions: true
+  bf16: true
+  use_vllm: true
+  vllm_mode: colocate
+  vllm_tensor_parallel_size: 4  # one engine per node
+  vllm_gpu_memory_utilization: 0.35
+  vllm_enable_sleep_mode: true  # frees the engine's memory during the backward pass
+  vllm_max_model_length: 4096
+  logging_steps: 1
+  save_strategy: steps
+  save_steps: 50
+  save_total_limit: 2
+  accelerator_config:            # reduce-scatter gradients after every micro-batch: with accumulation, FSDP would
+    gradient_accumulation_kwargs:  # otherwise keep full-size (unsharded) gradients, ~50 GB per GPU for 27B
+      sync_each_batch: true
+  gradient_checkpointing: false   # TRL turns it on by default; FSDP's activation_checkpointing below does the job
+  fsdp: true                    # FSDP2, settings below (wrap each decoder layer, shard everything)
+  fsdp_config:
+    version: 2
+    transformer_layer_cls_to_wrap: [Qwen4MoeTextDecoderLayer]
+    reshard_after_forward: true
+    activation_checkpointing: true
+    cpu_ram_efficient_loading: true
+    state_dict_type: SHARDED_STATE_DICT

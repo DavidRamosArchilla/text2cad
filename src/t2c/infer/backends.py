@@ -122,6 +122,52 @@ def render_prompt(tokenizer, messages: list[dict], chat_template_kwargs: dict | 
     return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, **(chat_template_kwargs or {}))
 
 
+def local_model_dir(model: str) -> Path | None:
+    """The directory holding ``model`` (a path, or a HF id already in the local cache), else None."""
+    p = Path(model)
+    if p.is_dir():
+        return p
+    try:
+        from huggingface_hub import snapshot_download
+
+        return Path(snapshot_download(model, local_files_only=True))
+    except Exception:  # noqa: BLE001 - not a cached HF id
+        return None
+
+
+COMPAT_TOKENIZER = "tokenizer-compat"
+
+
+def tokenizer_dir(model: str) -> str:
+    """Where to load ``model``'s tokenizer from.
+
+    Qwen4 ships its reference tokenizer as remote code (``trust_remote_code``), plus a standard
+    one in ``tokenizer-compat/``. For our prompts both give the same token ids (checked on the
+    rendered training prompt), but only the standard one ends an answer with ``<|im_end|>``
+    alone: the reference one appends a new assistant turn after it. So the standard one is used
+    for training and inference alike, and fine-tuned checkpoints carry it at their top level.
+    """
+    d = local_model_dir(model)
+    if d is not None and (d / COMPAT_TOKENIZER / "tokenizer.json").exists():
+        return str(d / COMPAT_TOKENIZER)
+    return model
+
+
+def load_tokenizer(model: str, **kwargs):
+    from transformers import AutoTokenizer
+
+    return AutoTokenizer.from_pretrained(tokenizer_dir(model), **kwargs)
+
+
+def is_vision_language(model: str) -> bool:
+    """True if ``model``'s checkpoint includes a vision encoder (we only ever use its text path)."""
+    d = local_model_dir(model)
+    try:
+        return d is not None and "vision_config" in json.loads((d / "config.json").read_text())
+    except (OSError, ValueError):
+        return False
+
+
 def hf_generate(
     model,
     tokenizer,
@@ -184,14 +230,19 @@ def _visible_gpus() -> int:
 class VLLMBackend(Backend):
     def __init__(self, spec: ModelSpec):
         configure_vllm_env()
-        from transformers import AutoTokenizer
         from vllm import LLM
 
         self.spec = spec
-        self.tokenizer = AutoTokenizer.from_pretrained(spec.model)
+        self.tokenizer = load_tokenizer(spec.model)
         engine = {"dtype": "bfloat16", "max_model_len": 8192, "gpu_memory_utilization": 0.85, "seed": 0, **spec.engine}
         # A model too big for one GPU: ask the job for more GPUs and the weights are split across them.
         engine.setdefault("tensor_parallel_size", _visible_gpus())
+        if tokenizer_dir(spec.model) != spec.model:  # vLLM detokenizes with the same tokenizer we encode with
+            engine.setdefault("tokenizer", tokenizer_dir(spec.model))
+        if os.environ.get("T2C_VLLM_MOE_BACKEND"):  # cluster profile: kernels that need no download
+            engine.setdefault("moe_backend", os.environ["T2C_VLLM_MOE_BACKEND"])
+        if is_vision_language(spec.model) and "limit_mm_per_prompt" not in engine:
+            engine.setdefault("language_model_only", True)  # text only: the vision encoder is not even loaded
         self.max_model_len = engine["max_model_len"]
         self.llm = LLM(model=spec.model, **engine)
 
@@ -226,10 +277,10 @@ class VLLMBackend(Backend):
 class HFBackend(Backend):
     def __init__(self, spec: ModelSpec, batch_size: int = 16):
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoModelForCausalLM
 
         self.spec, self.batch_size, self.torch = spec, batch_size, torch
-        self.tokenizer = AutoTokenizer.from_pretrained(spec.model, padding_side="left")
+        self.tokenizer = load_tokenizer(spec.model, padding_side="left")
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
         dtype = torch.bfloat16 if torch.cuda.is_available() else torch.float32

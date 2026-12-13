@@ -81,8 +81,10 @@ def test_schedule_and_logging(tiny, executor, tmp_path):
     logs = cb.trainer.logged
     assert len(logs) == 4
     # Half the parts are boxes built exactly, the other half fail: IR 0.5, IoU_all 0.5.
-    assert logs[0]["eval_tiny_ir"] == pytest.approx(0.5) and logs[0]["eval_tiny_iou_all"] == pytest.approx(0.5, abs=1e-6)
-    assert set(logs[0]) == {"eval_tiny_ir", "eval_tiny_iou_all", "eval_tiny_iou", "eval_bench_seconds"}
+    # One headline metric per benchmark is logged (IoU_all for a benchmark the report does not know).
+    assert logs[0]["eval_tiny_iou_all"] == pytest.approx(0.5, abs=1e-6)
+    assert set(logs[0]) == {"eval_tiny_iou_all", "eval_bench_seconds"}
+    assert lines[0]["ir"] == pytest.approx(0.5)  # bench_log.jsonl keeps every metric
     assert lines[0]["benchmark"] == "tiny" and lines[0]["n"] == 6
 
 
@@ -132,7 +134,7 @@ def test_unprepared_benchmark_is_skipped(tiny, executor, tmp_path, capsys):
         cb.on_step_end(None, state(1), None, model=object())
     finally:
         del registry._BENCHMARKS["missing"]
-    assert not cb.disabled and "eval_tiny_ir" in cb.trainer.logged[0]
+    assert not cb.disabled and "eval_tiny_iou_all" in cb.trainer.logged[0]
     assert "skipping 'missing'" in capsys.readouterr().out
 
 

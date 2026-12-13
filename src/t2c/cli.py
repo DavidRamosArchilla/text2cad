@@ -78,6 +78,19 @@ def cmd_data_build(args) -> int:
     return 0
 
 
+def cmd_data_distill(args) -> int:
+    from .data import distill
+
+    if args.control:
+        info = distill.make_control(args)
+    elif args.mix:
+        info = distill.make_mix(args)
+    else:
+        info = distill.merge(args) if args.merge else distill.run_shard(args)
+    print(json.dumps(info, indent=1))
+    return 0
+
+
 def cmd_data_synth(args) -> int:
     from .data import synth
 
@@ -143,6 +156,10 @@ def cmd_runs(args) -> int:
 
 # ----------------------------------------------------------------------------- training
 def cmd_train(args) -> int:
+    if args.stage == "watch":
+        from .train import watch
+
+        return watch.main(args.config, args.override)
     if args.stage == "sft":
         from .train import sft
 
@@ -174,6 +191,26 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("config")
     d.add_argument("--workers", type=int)
     d.set_defaults(fn=cmd_data_build)
+    d = data.add_parser("distill", help="SFT data from a teacher model's verified answers (data/distill.py)")
+    d.add_argument("--teacher", default="configs/models/deepseek-v4.1-flash.yaml", help="model config of the teacher")
+    d.add_argument("--source", default="sft/v1", help="SFT dataset whose train prompts (and reference scripts) are used")
+    d.add_argument("--out", required=True, help="name of the new dataset, e.g. sft/distill-ds41-v1")
+    d.add_argument("--shard", default="0/1", help="i/n: this job handles every n-th prompt starting at i")
+    d.add_argument("--resample", type=int, default=4, help="sampled tries for prompts the greedy answer misses")
+    d.add_argument("--temperature", type=float, default=0.8)
+    d.add_argument("--min-iou", type=float, default=0.9)
+    d.add_argument("--max-dim-err", type=float, default=0.05, help="mean |log(size ratio)| over x, y, z")
+    d.add_argument("--res", type=int, default=128, help="voxel grid for the IoU check")
+    d.add_argument("--n-points", type=int, default=4000)
+    d.add_argument("--timeout", type=float, default=30.0)
+    d.add_argument("--chunk", type=int, default=2048, help="prompts per generate/verify round (and per save)")
+    d.add_argument("--limit", type=int, help="first N prompts of the shard (tests)")
+    d.add_argument("--workers", type=int)
+    d.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="override a teacher-config field")
+    d.add_argument("--merge", action="store_true", help="combine the finished shards into <out>/train.jsonl")
+    d.add_argument("--control", action="store_true", help="write <out>-control: the same prompts with the source's own scripts")
+    d.add_argument("--mix", action="store_true", help="write <out>-mix: all source prompts, the teacher's code where it passed")
+    d.set_defaults(fn=cmd_data_distill)
     d = data.add_parser("synth", help="generate the procedural millimetre-scale dataset")
     d.add_argument("--train", type=int, default=20000)
     d.add_argument("--val", type=int, default=500)
@@ -211,7 +248,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("runs", help="list recorded evaluation runs").set_defaults(fn=cmd_runs)
 
     t = sub.add_parser("train", help="fine-tune")
-    t.add_argument("stage", choices=["sft", "grpo"])
+    t.add_argument("stage", choices=["sft", "grpo", "watch"], help="watch: score the exports of a running multi-node training (train/watch.py)")
     t.add_argument("config")
     t.add_argument("override", nargs="*", metavar="KEY=VALUE", help="override config fields, e.g. train.learning_rate=1e-5")
     t.set_defaults(fn=cmd_train)

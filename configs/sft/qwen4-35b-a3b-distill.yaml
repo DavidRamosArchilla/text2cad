@@ -1,0 +1,57 @@
+# Qwen4-35B-A3B, distillation: SFT on DeepSeek-V4.1-Flash's verified answers (sft/distill-ds41-v1,
+# made for the 27B runs and reused as is: the teacher does not have to run again). Same recipe
+# and layout as sft-qwen4-35b-a3b-v1 (MareNostrum 5):
+#   scripts/submit.sh --nodes 17 --gpus 4 --time 3-00:00:00 --name q4-distill -- \
+#       scripts/pipelines/qwen4-35b-a3b-distill-grpo.sh      # this, then GRPO from it
+run_name: sft-qwen4-35b-a3b-distill-v1
+base_model: Qwen/Qwen4-35B-A3B  # loaded text-only (Qwen4MoeForCausalLM); its n-gram table stays frozen (train/qwen4.py)
+chat_template_kwargs:
+  enable_thinking: false        # answer directly; the same kwargs are stored with the checkpoint and reused at inference
+
+data:
+  dataset: sft/distill-ds41-v1  # DeepSeek-V4.1-Flash's verified answers to the sft/v1 prompts (t2c data distill)
+  max_length: 2048              # tokens (prompt + script); longer samples are dropped, not truncated
+
+weights_dtype: float32          # fp32 master weights, bf16 compute (FSDP mixed precision)
+report_to: [tensorboard]
+seed: 0
+resume_from_checkpoint: auto    # continue from the newest checkpoint-* of this run, if any
+
+eval_during_training:           # benchmark scores vs. step (train/export.py + train/watch.py)
+  mode: sidecar                 # exported every N steps and scored by `t2c train watch` on the extra node
+  every_steps: 100               # ~620 steps in all: a point every ~17 min of training
+  at_start: true                # also score the untouched model at step 0 (with the fine-tuning prompt)
+  benchmarks: [all]             # full benchmarks, same protocol as reported results (~15 min per export)
+
+train:                          # passed to trl.SFTConfig / transformers.TrainingArguments
+  num_train_epochs: 2
+  global_batch_size: 128         # sequences per optimiser step, whatever the GPU count (~2,270 steps for 2 epochs);
+  per_device_train_batch_size: 1 # gradient accumulation makes up the rest (64 GPUs: 2 micro-batches).
+                                 # 2 ran out of GPU memory on the longest batch (2 x 2048 tokens x 248k-token logits)
+  learning_rate: 1.0e-5           # half of the 1.7B run's: larger model, 4x larger batch
+  lr_scheduler_type: cosine
+  warmup_steps: 0.03
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  bf16: true
+  train_sampling_strategy: group_by_length
+  logging_steps: 10
+  eval_strategy: steps
+  eval_steps: 100
+  per_device_eval_batch_size: 1
+  save_strategy: steps
+  save_steps: 250               # sharded checkpoints (weights + optimizer, ~325 GB each) for resuming
+  save_total_limit: 2
+  dataloader_num_workers: 2
+  accelerator_config:            # reduce-scatter gradients after every micro-batch: with accumulation, FSDP would
+    gradient_accumulation_kwargs:  # otherwise keep full-size (unsharded) gradients, ~50 GB per GPU for 27B
+      sync_each_batch: true
+  gradient_checkpointing: false   # TRL turns it on by default; FSDP's activation_checkpointing below does the job
+  fsdp: true                    # FSDP2, settings below (wrap each decoder layer, shard everything)
+  fsdp_config:
+    version: 2
+    transformer_layer_cls_to_wrap: [Qwen4MoeTextDecoderLayer]
+    reshard_after_forward: true
+    activation_checkpointing: true      # recompute each layer in the backward pass
+    cpu_ram_efficient_loading: true     # only rank 0 reads the checkpoint
+    state_dict_type: SHARDED_STATE_DICT # each rank saves its own shard

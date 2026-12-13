@@ -268,6 +268,16 @@ def build(open_html: bool = False) -> list[Path]:
 
     if runs:
         section("Scoreboard", "", [_scoreboard(runs, [b for b in benches if any(s["benchmark"] == b for s in runs)])])
+        try:
+            from . import figures
+
+            figs = figures.build(paths.results_dir() / "figures")
+        except ImportError:  # no matplotlib (CPU-only install): the report without figures
+            figs = []
+        if figs:
+            md.extend(["## Figures", "", "_Benchmark curves while training and final scores; files in `results/figures/`._", ""])
+            md.extend(f"![{p.stem}](figures/{p.name})\n" for p in figs)
+            body.append("<h2>Figures</h2>" + "".join(f'<p><img src="figures/{p.name}" alt="{p.stem}" style="max-width:100%"></p>' for p in figs))
     else:
         md.append("No evaluation runs recorded yet. Run `t2c eval --model <model>`.\n")
         body.append('<p class="sub">No evaluation runs recorded yet. Run <code>t2c eval --model &lt;model&gt;</code>.</p>')

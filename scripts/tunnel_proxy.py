@@ -22,6 +22,7 @@ ALLOW = (
     "github.com", "objects.githubusercontent.com",            # uv, standalone CPython, git
     "release-assets.githubusercontent.com", "codeload.github.com", "astral.sh",
     "huggingface.co", "hf.co",                                # models (incl. *.hf.co CDN / xet)
+    "wheels.vllm.ai", "download.pytorch.org",                 # vLLM nightly wheels, CUDA-specific torch
 )
 
 
