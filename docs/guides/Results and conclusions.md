@@ -54,10 +54,15 @@ the figures below are in `results/figures/` (rebuilt by `t2c report`).
 | Distillation | 14.9 % | **52 %** | **0.350** | 0.313 | 0.996 |
 | **Distillation, then GRPO** | **7.3 %** | 48 % | 0.338 | 0.372 | 0.997 |
 
-![Final scores](../../results/figures/final-scores.png)
+![Headline results](../../results/figures/headline-results.png)
 ![Qwen4: SFT vs distillation while training](../../results/figures/qwen4-sft-vs-distillation.png)
 ![GRPO from the distillation model, Qwen4 vs 27B](../../results/figures/grpo-qwen4-vs-27b.png)
 ![Qwen3.8-27B: the four SFT variants](../../results/figures/qwen3.8-27b-sft-variants.png)
+
+Four benchmark parts as each model built them (rebuilt from the stored answers by
+`scripts/render_cad_examples.py`; chosen where the models differ, not at random):
+
+![Parts built by each model](../../results/figures/cad-examples.png)
 
 ## Conclusions
 1. **Best recipe: distil from a strong teacher, then GRPO**, for both models. The 27B

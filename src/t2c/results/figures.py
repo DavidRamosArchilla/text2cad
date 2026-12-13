@@ -45,12 +45,28 @@ CURVES = [
                                     ("sft-qwen3.8-27b-distill-mix-v1", "Mixed (sft/v1, teacher's code where it passed)")],
      "refs": [("deepseek-v4.1-flash", "DeepSeek-V4.1-Flash (teacher)"), ("qwen3.8-27b", "Qwen3.8-27B, untrained")]},
 ]  # fmt: skip
-FINALS = {
-    "file": "final-scores.png", "title": "Final scores (each benchmark's headline metric)",
-    "models": [("qwen4-35b-a3b", "Qwen4-35B-A3B, untrained", REF), ("deepseek-v4.1-flash", "DeepSeek-V4.1-Flash (teacher)", REF),
-               ("grpo-qwen3.8-27b-distill-v1", "Qwen3.8-27B, distillation + GRPO", SLOT[7]),
-               ("sft-qwen4-35b-a3b-v1", "Qwen4, SFT", SLOT[1]), ("sft-qwen4-35b-a3b-distill-v1", "Qwen4, distillation", SLOT[2]),
-               ("grpo-qwen4-35b-a3b-distill-v1", "Qwen4, distillation + GRPO", SLOT[3])],
+# The headline figure, in the style of a model release: our two models against their bases and
+# the teacher, one panel per benchmark, every metric shown so that higher is better.
+HERO = {
+    "file": "headline-results.png",
+    "title": "Text → CadQuery: fine-tuned open models vs. their base models and a ~760B teacher",
+    "models": [  # (results name, legend, colour, ours)
+        ("qwen3.8-27b", "Qwen3.8-27B (base)", "#d9d9d9", False),
+        ("qwen4-35b-a3b", "Qwen4-35B-A3B (base)", "#b5b5b5", False),
+        ("deepseek-v4.1-flash", "DeepSeek-V4.1-Flash (teacher, ~760B)", "#8a8a8a", False),
+        ("grpo-qwen3.8-27b-distill-v1", "t2c-Qwen3.8-27B (ours)", SLOT[7], True),
+        ("grpo-qwen4-35b-a3b-distill-v1", "t2c-Qwen4-35B-A3B (ours)", SLOT[3], True),
+    ],
+    "panels": [  # (benchmark, title, subtitle, value -> shown value, decimals)
+        ("t2cb", "Text2CAD-Bench", "valid code (%)", lambda v: 100 * (1 - v), 1),
+        ("cqe", "CadQueryEval", "pass rate (%)", lambda v: 100 * v, 0),
+        ("cadprompt", "CADPrompt", "IoU", lambda v: v, 3),
+        ("deepcad", "DeepCAD held-out", "IoU", lambda v: v, 3),
+        ("synth", "Synthetic parts", "IoU", lambda v: v, 3),
+    ],
+    "note": ("Zero-shot, greedy decoding. Base models and the teacher get each benchmark's own prompt; the fine-tuned models the short "
+             "prompt they were trained with. Text2CAD-Bench: public 151-part sample, valid code = 100 − invalid rate. IoU: voxel IoU "
+             "against the reference part, invalid outputs counted as 0. CadQueryEval has 25 problems (one problem = 4 points)."),
 }  # fmt: skip
 
 
@@ -144,32 +160,81 @@ def _curves_figure(spec: dict, finals: dict, out: Path, plt) -> Path | None:
     return path
 
 
-def _finals_figure(finals: dict, out: Path, plt) -> Path | None:
-    models = [m for m in FINALS["models"] if any((m[0], b) in finals for b in BENCHES)]
-    if not models:
+FONTS = Path(__file__).resolve().parents[3] / "docs" / "assets" / "fonts"  # Inter (OFL), vendored
+
+
+def _use_inter(plt) -> str:
+    """Register the vendored Inter faces; returns the family to use (matplotlib's default if absent)."""
+    from matplotlib import font_manager
+
+    faces = sorted(FONTS.glob("Inter-*.ttf")) if FONTS.is_dir() else []
+    for f in faces:
+        font_manager.fontManager.addfont(str(f))
+    return "Inter" if faces else plt.rcParams["font.family"][0]
+
+
+def _rounded_bar(ax, x: float, h: float, width: float, color: str, radius_px: float = 4.0) -> None:
+    """One bar as one outline: rounded top corners, square foot on the baseline. Call once the axes'
+    limits and layout are final (the corner radius is set in pixels)."""
+    from matplotlib.patches import PathPatch
+    from matplotlib.path import Path as MPath
+
+    bbox = ax.get_window_extent()
+    (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
+    rx = min(radius_px * (x1 - x0) / bbox.width, width / 2)
+    ry = min(radius_px * (y1 - y0) / bbox.height, h)
+    left, right = x - width / 2, x + width / 2
+    verts = [(left, 0), (left, h - ry), (left, h), (left + rx, h), (right - rx, h), (right, h), (right, h - ry), (right, 0), (left, 0)]
+    codes = [MPath.MOVETO, MPath.LINETO, MPath.CURVE3, MPath.CURVE3, MPath.LINETO, MPath.CURVE3, MPath.CURVE3, MPath.LINETO, MPath.CLOSEPOLY]
+    ax.add_patch(PathPatch(MPath(verts, codes), facecolor=color, edgecolor="none", zorder=2))
+
+
+def _hero_figure(finals: dict, out: Path, plt) -> Path | None:
+    models = [m for m in HERO["models"] if any((m[0], b) in finals for b, *_ in HERO["panels"])]
+    if not any(m[3] for m in models):
         return None
-    fig, axes = plt.subplots(1, len(BENCHES), figsize=(17, 0.42 * len(models) + 1.6), dpi=150, sharey=True)
-    ypos = list(range(len(models)))[::-1]  # first model on top
-    for ax, bench in zip(axes, BENCHES, strict=True):
-        _style(ax, plt)
-        ax.grid(True, axis="x", color=GRID, linewidth=0.6, linestyle="-")
-        ax.grid(False, axis="y")
-        vals = [finals.get((m, bench)) for m, _, _ in models]
-        top = max((v for v in vals if v is not None), default=1) * _scale(bench)
-        for y, (_, _, color), v in zip(ypos, models, vals, strict=True):
+    family = _use_inter(plt)
+    plt.rcParams.update({"font.family": family, "font.size": 9})
+    n = len(HERO["panels"])
+    fig, axes = plt.subplots(1, n, figsize=(16, 5.4), dpi=200)
+    fig.subplots_adjust(left=0.03, right=0.99, top=0.66, bottom=0.17, wspace=0.18)
+    width = 0.74
+    for ax, (bench, title, sub, fn, nd) in zip(axes, HERO["panels"], strict=True):
+        vals = [fn(finals[(m[0], bench)]) if (m[0], bench) in finals else None for m in models]
+        top = max(v for v in vals if v is not None)
+        ax.set_xlim(-0.6, len(models) - 0.4)
+        ax.set_ylim(0, top * 1.16)
+        for side in ("top", "right", "left"):
+            ax.spines[side].set_visible(False)
+        ax.spines["bottom"].set_color(AXIS)
+        ax.spines["bottom"].set_linewidth(0.8)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.text(0, 1.11, title, transform=ax.transAxes, fontsize=12.5, fontweight="semibold", color=TEXT, va="bottom")
+        ax.text(0, 1.04, sub, transform=ax.transAxes, fontsize=9, color=TEXT_2, va="bottom")
+        ax._t2c_bars = (vals, top, nd)  # drawn once the layout is final
+    fig.canvas.draw()  # final axes sizes, so the rounded corners are round
+    for ax in axes:
+        vals, top, nd = ax._t2c_bars
+        for i, ((_, _, color, ours), v) in enumerate(zip(models, vals, strict=True)):
             if v is None:
                 continue
-            x = v * _scale(bench)
-            ax.barh(y, x, height=0.42, color=color, edgecolor="none")
-            ax.text(x + top * 0.02, y, f"{x:.1f}" if HEADLINE[bench][3] else f"{x:.3f}", va="center", fontsize=7.5, color=TEXT_2)
-        ax.set_xlim(0, top * 1.22)
-        ax.set_title(_panel_title(bench), fontsize=9, color=TEXT, loc="left")
-    axes[0].set_yticks(ypos, [label for _, label, _ in models], fontsize=8.5, color=TEXT)
-    fig.suptitle(FINALS["title"], fontsize=11, color=TEXT, x=0.01, ha="left", y=0.99)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
-    path = out / FINALS["file"]
+            _rounded_bar(ax, i, v, width, color)
+            ax.text(i, v + top * 0.025, f"{v:.{nd}f}", ha="center", va="bottom", fontsize=9 if ours else 8,
+                    fontweight="semibold" if ours else "normal", color=TEXT if ours else TEXT_2)  # fmt: skip
+    from matplotlib.patches import Patch
+
+    handles = [Patch(facecolor=c, edgecolor="none", label=label) for _, label, c, _ in models]
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.03, 0.885), ncol=len(handles), frameon=False,
+               fontsize=9.5, handlelength=1.1, handleheight=1.1, columnspacing=2.2, labelcolor=TEXT)  # fmt: skip
+    fig.text(0.03, 0.965, HERO["title"], fontsize=15, fontweight="semibold", color=TEXT, va="top")
+    import textwrap
+
+    fig.text(0.03, 0.035, "\n".join(textwrap.wrap(HERO["note"], 205)), fontsize=7.5, color=TEXT_2, va="bottom")
+    path = out / HERO["file"]
     fig.savefig(path, facecolor="white")
     plt.close(fig)
+    plt.rcParams.update(plt.rcParamsDefault)
     return path
 
 
@@ -182,5 +247,5 @@ def build(out: Path) -> list[Path]:
 
     out = paths.ensure(out)
     finals = _finals()
-    made = [_curves_figure(spec, finals, out, plt) for spec in CURVES] + [_finals_figure(finals, out, plt)]
+    made = [_hero_figure(finals, out, plt)] + [_curves_figure(spec, finals, out, plt) for spec in CURVES]
     return [p for p in made if p is not None]

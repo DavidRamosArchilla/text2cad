@@ -1,6 +1,6 @@
 # Text → CadQuery benchmark report
 
-_Generated 2026-12-13 15:38 from 535 recorded runs. Rebuild with `t2c report`._
+_Generated 2026-12-13 16:17 from 535 recorded runs. Rebuild with `t2c report`._
 
 ## Scoreboard
 
@@ -120,13 +120,13 @@ _Headline metric per benchmark, each at its protocol's error-feedback retry budg
 
 _Benchmark curves while training and final scores; files in `results/figures/`._
 
+![headline-results](figures/headline-results.png)
+
 ![qwen4-sft-vs-distillation](figures/qwen4-sft-vs-distillation.png)
 
 ![grpo-qwen4-vs-27b](figures/grpo-qwen4-vs-27b.png)
 
 ![qwen3.8-27b-sft-variants](figures/qwen3.8-27b-sft-variants.png)
-
-![final-scores](figures/final-scores.png)
 
 ## t2cb
 
